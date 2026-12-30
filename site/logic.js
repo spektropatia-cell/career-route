@@ -129,7 +129,7 @@ function change(j,status,date) {
 }
 function fresh() {
   return {ready:false,answers:[],goal:'',city:'Норильск',terms:[],salary:'',jobs:[],done:{},events:[],
-    help:false,minutes:0,advice:'',paused:false,employed:false,skills20:'',resume:'',question:'',format:0};
+    examples:[],condition:'',stepsTaken:[],nextStep:null,help:false,minutes:0,advice:'',paused:false,employed:false,skills20:'',resume:'',question:'',format:0};
 }
 function migrate(old) {
   if(!old||!Array.isArray(old.jobs)||!Array.isArray(old.answers)) throw Error('bad backup');
@@ -138,6 +138,15 @@ function migrate(old) {
   s.city=s.city||'Норильск';
   if(old.answers[3]===1 && !old.format && s.city==='Норильск') s.city='Удалённо';
   s.format=s.answers[3]??0;
+  s.skillsGoal=typeof old.skillsGoal==='string'?old.skillsGoal:s.goal;
+  s.examples=Array.isArray(old.examples)?old.examples.filter(x=>x&&typeof x.key==='string'&&typeof x.text==='string'):[];
+  s.condition=typeof old.condition==='string'?old.condition:'';
+
+  const validStep=x=>x&&typeof x.text==='string'&&x.text.trim()&&typeof x.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.date)&&Number.isFinite(Date.parse(x.date));
+  s.nextStep=validStep(s.nextStep)?s.nextStep:null;
+  s.stepsTaken=Array.isArray(s.stepsTaken)?s.stepsTaken.filter(validStep):[];
+  if(s.skills20&&s.skillsGoal&&!s.examples.some(x=>x.key===norm(s.skillsGoal)))
+    s.examples.push({key:norm(s.skillsGoal),text:s.skills20,allow:false});
   if(!s.done || typeof s.done!=='object') s.done={};
   if(!Array.isArray(s.events)) s.events=[];
   if(!Array.isArray(s.terms)) s.terms=[];
@@ -145,6 +154,7 @@ function migrate(old) {
   s.jobs=s.jobs.map((j,i)=>{
     if(!j||typeof j.name!=='string') throw Error('bad job');
     const x={...j,id:String(j.id||'legacy-'+i),url:safeURL(j.url),document:safeURL(j.document)};
+    if(typeof x.routeGoal!=='string') x.routeGoal=s.goal;
     if(!statuses.includes(x.status)) x.status='Найдена';
     if(!Array.isArray(x.history)) x.history=[];
     x.history=x.history.filter(h=>h && typeof h.status==='string');
@@ -164,17 +174,4 @@ function queue(s) {
   return s.jobs.map((j,i)=>({j,i})).filter(({j})=>active(j)&&j.date)
     .sort((a,b)=>a.j.date.localeCompare(b.j.date)||statuses.indexOf(b.j.status)-statuses.indexOf(a.j.status));
 }
-function recommend(s) {
-  const [total,applied,invited,interviews,offers,refused]=stats(s.jobs);
-  if(s.employed) return ['Первая неделя','Уточните у руководителя, каких результатов он ждёт к пятнице и когда вы обсудите первые задачи.',6];
-  if(interviews>=3 && !offers) return ['Разберите последнюю встречу','Какой вопрос оказался трудным? Запишите короткий ответ с примером из практики и проговорите его вслух.',3];
-  if(refused>=3 && !offers) return ['Проверьте причины отказов','Сравните обязательные требования трёх вакансий с тем, что написано в начале резюме. Если причины неизвестны, запросите обратную связь.',4];
-  if(applied>=5 && !invited && !interviews && !offers) return ['Посмотрите на резюме глазами работодателя','Выберите одну вакансию. За полминуты найдите в резюме два примера нужного опыта. Если это трудно, перенесите их ближе к началу.',1];
-  if(!s.goal) return ['С чего начать выбор','Вспомните, что у вас получалось на учёбе, работе или дома. Выберите занятие, которым готовы заниматься каждый день.',0];
-  if(s.answers[0]===0) return ['Опыт первой работы','Для резюме подойдёт учебный проект или практика. Укажите свою задачу, действие и результат.',1];
-  if(s.answers[0]===2) return ['Как объяснить смену профессии','Назовите навык с прошлой работы, который пригодится на новой. Подтвердите его коротким примером.',1];
-  if(s.answers[0]===3) return ['Возвращение после перерыва','Запишите, какими инструментами уже владеете и что успели освежить. На встрече приведите недавний пример.',3];
-  if(total) return ['Сравните условия','Уточните, из чего состоит зарплата, как оплачиваются смены и сколько времени займёт дорога. Сохраните ответы в заметках к вакансии.',5];
-  return ['Как понять, подходит ли вакансия','Выпишите два обязательных требования. К каждому подберите пример из опыта. Если что-то неясно, спросите об этом до встречи.',2];
-}
-if(typeof module!=='undefined') module.exports={norm,search,migrate,fresh,candidates,plus,queue,stats,recommend,change,ageClass,safeURL};
+if(typeof module!=='undefined') module.exports={norm,search,migrate,fresh,candidates,plus,queue,stats,change,ageClass,safeURL};

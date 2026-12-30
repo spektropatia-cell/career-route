@@ -42,10 +42,12 @@ try {
     catch {broken=true;}
   }
 } catch { storageOK=false; }
+const moveCity=()=>s.format===3&&!['норильск','удаленно'].includes(norm(s.city))?s.city:'';
+let conditionDraft=conditionOf(s),cityDraft=moveCity();
 let page='today',role='person',step=0,edit=false,answers=[...s.answers],goal=s.goal,unsure=!goal&&answers[1]===2;
 let selected=0,letterType=0,topic=-1,filter='all',timer,originButton;
 const nav=[
- ['today','Сегодня','sun'],['jobs','Вакансии','search'],['journal','Журнал','book'],['letters','Письма','mail'],
+ ['today','Мой план','sun'],['journal','Журнал','book'],['jobs','Вакансии','search'],['letters','Письма','mail'],
  ['guide','Карьерный гид','compass'],['stats','Прогресс','chart'],['archive','Архив','archive']
 ];
 const modes=['В Норильске','Удалённо','Вахтой','С переездом','Рассмотрю разные варианты'];
@@ -90,7 +92,7 @@ function render(move=false) {
   const date=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'long'});
   $('header').innerHTML=`<div class="wrap bar">
     <button class="brand plain" data-a="home"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#006962"/><path d="M10 29h10a5 5 0 0 0 0-10h-2a4 4 0 0 1 0-8h8" stroke="#fff" stroke-width="3.3" fill="none" stroke-linecap="round"/><circle cx="29" cy="11" r="4.4" fill="#ffb267"/></svg>Карьерный маршрут</button>
-    <div class="row"><span class="place">${icon('pin')}Норильск</span>
+    <div class="row"><span class="place">${icon('pin')}${esc(cityLabel())}</span>
       ${btn(person?(onboard?'Меню':'Профиль'):(role==='coach'?'Консультант':'Руководитель'),'settings','soft',person&&onboard?'menu':'user')}</div></div>
     ${broken||!storageOK?`<div class="warning">${storageText()}</div>`:''}`;
   document.body.classList.toggle('start',onboard);
@@ -102,7 +104,7 @@ function render(move=false) {
     <div class="row spread title"><h1>${nav.find(x=>x[0]===page)[1]}</h1>
      ${page==='today'?`<span class="day">${esc(date)}</span>`:page==='journal'?btn('Добавить вакансию','add','primary','plus'):''}</div>
     ${{today:home,jobs:searchPanel,journal,archive:archivePanel,letters,guide,stats:progress}[page]()}</div></div>`;
-  $('footer').innerHTML=`<div class="wrap foot"><span>${icon('lock')}<span id="storage">${storageText()}</span></span><span>Пилотная версия 2.1 · Независимый проект</span>${btn('О сервисе и данных','about','text')}</div>`;
+  $('footer').innerHTML=`<div class="wrap foot"><span>${icon('lock')}<span id="storage">${storageText()}</span></span><span>Пилотная версия 2.2 · Независимый проект</span>${btn('О сервисе и данных','about','text')}</div>`;
   document.title=(onboard?'Знакомство':person?nav.find(x=>x[0]===page)[1]:'Демонстрация')+' — Карьерный маршрут';
   if(move) {
     $('main').focus({preventScroll:true});
@@ -112,12 +114,12 @@ function render(move=false) {
   }
 }
 function wizard() {
-  const question=['На каком вы этапе?','Какую работу вы ищете?','Что у вас уже есть?'][step];
-  const intro=['Поможем выбрать вакансии, подготовить отклик и вовремя проверить ответ работодателя.',
-    'Вакансии можно искать по разным названиям должности. Если пока не знаете, кем работать, начнём с ваших навыков.',
-    'По вашим ответам составим план. Его можно изменить в любой момент, сохранив записи в журнале.'][step];
+  const question=['На каком вы этапе?','Какую работу вы ищете?','Что учесть в вашем плане?'][step];
+  const intro=['Ответьте на несколько вопросов. Мы предложим один шаг, который можно сделать уже сегодня. Вы сможете заменить его своим.',
+    'Если вы пока выбираете профессию, начнём с того, что вам нравится делать. Можно пробовать разные направления и сохранять удачные примеры.',
+    'Для поиска первой работы пригодится пример из учёбы. При смене профессии посмотрим, какой опыт можно использовать на новом месте.'][step];
   return `<section class="wrap intro">
-  <div class="landscape"><div class="pitch"><h2>Ваш план<br>поиска работы</h2><p>${intro}</p></div><img src="north.svg" alt=""></div>
+  <div class="landscape"><div class="pitch"><h2>Ваш карьерный<br>маршрут</h2><p>${intro}</p></div><img src="north.svg" alt=""></div>
   <form id="wizard" class="questions">
     <div class="row spread"><strong>${edit?'Мой профиль':'Знакомство'}</strong><span>Шаг ${step+1} из 3</span></div>
     <div class="meter" aria-hidden="true">${[0,1,2].map(n=>`<i class="${n<=step?'on':''}"></i>`).join('')}</div>
@@ -127,18 +129,21 @@ function wizard() {
      <datalist id="prof">${professions.map(p=>`<option value="${esc(p.name)}"></option>`).join('')}</datalist>
      <label class="tick"><input id="unsure" type="checkbox" ${unsure?'checked':''}>Пока не знаю, кем хочу работать</label>
      <label>Где хотите работать?<select id="format">${options(modes,answers[3]??0)}</select></label>
+     <label id="moving" ${answers[3]===3?'':'hidden'}>В какой город готовы переехать?<input id="toCity" maxlength="60" value="${esc(cityDraft)}" placeholder="Например, Красноярск" ${answers[3]===3?'required':'disabled'}></label>
      <p class="hint">Внутри сервиса есть вакансии в Норильске. Для других городов и удалённой работы предложим поиск на площадках.</p>`:
-     `<label>Ваша ситуация<select id="situation" required><option value="">Выберите вариант</option>${options(situations,answers[0]??-1)}</select></label>
+     `<label>Какой вариант вам ближе?<select id="situation" required><option value="">Выберите вариант</option>${options(situations,answers[0]??-1)}</select></label>
      <label>Резюме<select id="cv" required><option value="">Выберите вариант</option>${options(['Готово к отправке','Нужно обновить','Пока нет резюме'],answers[2]??-1)}</select></label>
-     <p class="hint">После этого шага откроется раздел «Сегодня» с первым заданием.</p>`}
+     <label>Какое условие для вас особенно важно?<input id="condition" maxlength="120" value="${esc(conditionDraft)}" placeholder="Например, только дневные смены"></label>
+     <small class="note">Можно пока пропустить. Если указать условие, подскажем, как его уточнить у работодателя.</small>`}
     <div class="actions">${step?btn('Назад','prev','plain','back'):''}<button class="primary" type="submit">${step===2?'Открыть мой план':'Продолжить'}${icon('next')}</button></div>
-    <small>Для знакомства не нужны имя и телефон. <button class="text" type="button" data-a="skip">${edit?'Отменить изменения':'Сразу к вакансиям'}</button></small>
+    <small>Для знакомства не нужны имя и телефон. <button class="text" type="button" data-a="skip">${edit?'Отменить изменения':'Открыть план без анкеты'}</button></small>
   </form></section>`;
 }
 function rememberStep(){
   if(step===0 && document.querySelector('input[name=stage]:checked')) answers[4]=+$('wizard').elements.stage.value;
-  if(step===1) {goal=$('goal').value.trim();unsure=$('unsure').checked;answers[1]=unsure?2:0;answers[3]=+$('format').value;}
+  if(step===1) {goal=$('goal').value.trim();unsure=$('unsure').checked;answers[1]=unsure?2:0;answers[3]=+$('format').value;cityDraft=$('toCity').value.trim();}
   if(step===2) {
+    conditionDraft=$('condition').value.trim();
     if($('situation').value!=='') answers[0]=+$('situation').value;
     if($('cv').value!=='') answers[2]=+$('cv').value;
   }
@@ -146,11 +151,14 @@ function rememberStep(){
 function nextStep() {
   rememberStep();
   if(step===1&&!unsure&&!goal) return invalid('goal','Укажите профессию или отметьте, что пока выбираете.');
+  if(step===1&&!unsure&&!tokens(goal).length) return invalid('goal','Укажите название профессии.');
+  if(step===1&&answers[3]===3&&!cityDraft) return invalid('toCity','Укажите город.');
   if(step<2) {step++;render(true);return;}
-  if(s.answers[2]!==answers[2]) s.done.resume=answers[2]===0;
-  if(norm(s.goal)!==norm(goal)||unsure) {s.terms=[];s.goal=unsure?'':goal;}
-  s.format=answers[3];s.answers=answers;s.ready=true;edit=false;s.paused=false;
-  s.city=s.format===1?'Удалённо':s.format===3&&s.city!=='Удалённо'?s.city:'Норильск';
+  if(s.answers[2]!==answers[2]||norm(s.goal)!==norm(goal)) s.done.resume=answers[2]===0;
+  if(norm(s.goal)!==norm(goal)||unsure) {s.terms=[];s.salary='';s.goal=unsure?'':goal;}
+  if(s.condition!==conditionDraft) s.skipCriterion=false;
+  s.condition=conditionDraft;s.format=answers[3];s.answers=answers;s.ready=true;edit=false;s.paused=false;
+  s.city=s.format===1?'Удалённо':s.format===3?cityDraft:'Норильск';
   resetSearch();
   save('Составлен план поиска');go('today');
 }
@@ -166,7 +174,7 @@ function settings(){
 function about() {
   modal('О сервисе и данных',`<p>Это независимая демонстрация для Норильска. Она не связана с учётной системой центра занятости.</p>
     <p>Профиль, журнал и письма доступны всем, кто пользуется этим браузером на устройстве. Вводите только учебные данные. На общем компьютере удалите их после работы.</p>
-    <p>Уведомления видны в разделе «Сегодня», когда вы открываете сервис. Письма и отклики отправляете вы. По внешней ссылке площадка получит параметры поиска.</p>
+    <p>Уведомления видны в разделе «Мой план», когда вы открываете сервис. Письма и отклики отправляете вы. По внешней ссылке площадка получит параметры поиска.</p>
     <div class="actions">${btn('Скачать копию','export','primary')+btn('Загрузить копию','import')}</div>
     <input id="backup" type="file" accept=".json" hidden><p id="fileError" role="alert"></p>
     ${btn('Удалить данные этого сервиса','reset','text danger')}`);
@@ -176,39 +184,6 @@ function ask() {
   <form id="ask"><label>Что вызывает трудности?<textarea id="question" required maxlength="1000" placeholder="Например, как рассказать об опыте после перерыва?">${esc(s.question)}</textarea></label>${submit('Сохранить вопрос')}</form>`);
 }
 
-function task(){
-  if(s.paused) return ['Поиск на паузе','Все записи и даты сохранены. Когда будете готовы, продолжите с того же места.','Продолжить поиск','pause'];
-  if(s.employed) return ['План первой недели',plans['На работе'][2],'Перейти к адаптации','topic:6'];
-  const first=queue(s)[0];
-  if(first && first.j.date<=today()) {
-    const {j,i}=first;
-    return [plans[j.status][0],j.name+(j.company?' · '+j.company:'')+'. '+plans[j.status][2],'Открыть запись','job:'+i];
-  }
-  if(!s.jobs.length && s.answers[4]>0) return [
-    ['','Сохраните отправленный отклик','Уточните время встречи','Запишите итог собеседования','Проверьте условия предложения'][s.answers[4]],
-    'Добавьте должность и работодателя, чтобы назначить следующий шаг. Ссылка не обязательна.','Добавить в журнал','add:stage'];
-  if(!s.goal) return ['Выберите направление','Посмотрите, какие профессии связаны с тем, что вам нравится делать. Выберите одну для первого поиска.','Подобрать профессию','topic:0'];
-  if(s.answers[2]>0&&!s.done.resume) return ['Подготовьте резюме','Для должности «'+s.goal+'» пригодится короткий пример вашей работы. Его можно использовать и в письме.','Записать пример','topic:1'];
-  if(first && ['Приглашение','Встреча назначена','Собеседование','Предложение','Принято'].includes(first.j.status))
-    return [plans[first.j.status][0],first.j.name+' · '+fmt(first.j.date)+'. '+plans[first.j.status][2],'Открыть запись','job:'+first.i];
-  return [s.jobs.length?'Продолжайте поиск':'Найдите подходящую вакансию',
-    (first?'Следующее дело в журнале — '+fmt(first.j.date)+'. ':'')+'Посмотрите предложения по запросу «'+s.goal+'». Добавьте подходящую вакансию в журнал.',
-    'Посмотреть вакансии','go:jobs'];
-}
-function home() {
-  const [title,desc,cta,action]=task(), [a,b,t]=recommend(s),list=queue(s),todayList=list.filter(x=>x.j.date<=today());
-  return `<section class="hero"><img src="north.svg" alt=""><div>
-    <div class="over">${icon('route')}${s.paused?'Мой маршрут':todayList.length&&!s.employed?'На сегодня':'Следующий шаг'}</div>
-    <h2>${esc(title)}</h2><p>${esc(desc)}</p>${btn(cta,action,'primary')}</div></section>
-    <div class="row spread goal"><span>${icon('work')}${esc(s.goal||'Профессия пока не выбрана')} · ${esc(s.format===3&&norm(s.city)!=='норильск'?s.city:modes[s.format]||s.city)}</span>${btn('Изменить','profile','text','edit')}</div>
-    <div class="columns"><section class="box agenda"><div class="row spread"><h2>Ближайшие дела</h2>${btn('Журнал','go:journal','text','book')}</div>
-    ${s.paused||s.employed?'<p>Напоминания приостановлены. Все даты доступны в журнале.</p>':
-     list.length?list.slice(0,4).map(({j,i})=>`<button class="task plain" data-a="job:${i}"><strong class="${j.date<today()?'late':''}">${when(j.date)}</strong><span>${esc(plans[j.status][0])}<small>${esc(j.name)}${j.company?' · '+esc(j.company):''}</small></span>${icon('next')}</button>`).join(''):
-     `<p>Здесь появятся даты откликов и встреч. Сохраните вакансию или добавьте ту, по которой уже общались с работодателем.</p>${action!=='go:jobs'?btn('Найти вакансии','go:jobs','soft','search'):''} ${btn('Уже есть вакансия','add','text','plus')}`}
-    </section>
-    <aside class="box advice"><div class="over">${icon('compass')}Карьерный гид</div><h3>${a}</h3><p>${b}</p>${btn('Открыть подсказку','topic:'+t,'text','next')}</aside></div>
-    ${s.advice||s.help?`<section class="box"><h2>К консультации</h2><p>${s.help?'Ваш вопрос сохранён на устройстве. '+esc(s.question):''}</p>${s.advice?`<h3>Совет консультанта</h3><p class="pre">${esc(s.advice)}</p>`:''}${btn('Записать вопрос','ask')}</section>`:''}`;
-}
 const searchState=()=>({q:s.goal,terms:[...s.terms],city:s.city,min:s.salary||'',dirty:false,all:false});
 let draft=searchState(), catalog=null,controller,request=0,results=[],loading=false,error='',limit=8;
 function stopSearch(){
@@ -252,7 +227,10 @@ function invalidate(target) {
 }
 function enterSearch(){
   if(draft.dirty) {$('results').innerHTML='<p class="box">Нажмите «Найти», чтобы применить изменения.</p>';return;}
-  if(!draft.q.trim()) draft.all=true;
+  if(!draft.q.trim()&&!draft.all) {
+    $('results').innerHTML=`<section class="box"><h2>Пока выбираете направление?</h2><p>Можно начать с того, какие задачи вам нравится решать. Покажем несколько профессий для сравнения.</p>${btn('Выбрать занятие','topic:0','primary')}</section>`;
+    return;
+  }
   if(!draft.terms.length && draft.q.trim()) draft.terms=[draft.q.trim()];
   loadJobs();
 }
@@ -268,12 +246,6 @@ function runSearch(all=false) {
     if(q&&!terms.length) { $('expand').open=true;return invalid('query','Отметьте хотя бы одно название ниже.'); }
     if(!q&&norm(city)!=='норильск') return invalid('query','Для поиска на других площадках укажите должность.');
     draft={q,city,terms,min:$('min').value,dirty:false,all:!q};
-    if(q) {
-      s.goal=q;s.terms=terms;s.salary=draft.min;s.city=city;
-      s.format=norm(city)==='удаленно'?1:norm(city)!=='норильск'?3:[1,3].includes(s.format)?0:s.format;
-      s.answers[3]=s.format;
-      save();
-    }
   }
   loadJobs();
 }
@@ -284,13 +256,13 @@ async function loadJobs() {
   if($('expand')) $('expand').open=draft.terms.length>1;
   showResults();
   if(norm(draft.city)!=='норильск') {loading=false;showResults();return;}
-  controller=new AbortController();
-  const time=setTimeout(()=>controller.abort(),12000);
+  const current=new AbortController();controller=current;
+  const time=setTimeout(()=>current.abort(),12000);
   try {
     let data;
     if(location.protocol==='file:' && window.localCatalog) data=window.localCatalog;
     else {
-      const r=await fetch('./vacancies.json',{cache:'no-store',signal:controller.signal});
+      const r=await fetch('./vacancies.json',{cache:'no-store',signal:current.signal});
       if(!r.ok) throw Error();
       data=await r.json();
     }
@@ -334,7 +306,10 @@ function showResults() {
     error||(!rows.length?'Сейчас нам не удалось получить списки работодателей. Попробуйте поиск на площадках ниже.':
       !eligible.length?'Список давно не обновлялся. Мы скрыли старые записи. Проверьте вакансии на сайтах работодателей.':
       !results.length?'В доступных списках нет совпадений. Попробуйте другое название или посмотрите предложения на площадках ниже.':'');
-  $('results').innerHTML=`<section class="box listing"><div class="row spread"><h2>${draft.all?'Все должности':'Поиск по названию'}${results.length?' · '+results.length:''}</h2>
+  const exploring=draft.q&&(norm(draft.q)!==norm(s.goal)||norm(draft.city)!==norm(s.city)||Number(draft.min)!==Number(s.salary)||draft.terms.map(norm).join()!==(s.terms.length?s.terms:[s.goal]).map(norm).join());
+  const context=exploring?`<section class="strip"><span>${esc(s.goal?'Пробный поиск. Ваша цель сохранена.':'Вы пока выбираете профессию.')}</span>${btn('Сделать этот поиск моей целью','useQuery','text')}</section>`:
+    (conditionOf(s)?`<section class="strip"><span>Ваше условие — <strong>${esc(conditionOf(s))}</strong>. Подтвердите его у работодателя.</span>${btn('Мой план','go:today','text')}</section>`:'');
+  $('results').innerHTML=`${context}<section class="box listing"><div class="row spread"><h2>${draft.all?'Все должности':'Поиск по названию'}${results.length?' · '+results.length:''}</h2>
   ${local?btn('Проверить список','refresh','text'):''}</div>
   ${draft.terms.length?`<p class="hint">${esc(draft.terms.join(' / '))} · ${esc(draft.city)}</p>`:''}
   ${failed?'<p class="hint">Не все источники ответили. Показываем доступные данные.</p>':''}
@@ -344,7 +319,7 @@ function showResults() {
   ${results.length>limit?btn('Показать ещё','more','soft'):''}
   ${local&&rows.length?`<details><summary>Откуда данные и когда их проверяли</summary><p>Автоматическая проверка запланирована четыре раза в сутки. Дата проверки показывает, когда удалось прочитать страницу. Работодатель может закрыть вакансию раньше.</p>
     ${Object.entries(catalog.sources||{}).filter(([,v])=>v?.state&&v.state!=='external').map(([n,v])=>`<p>${esc(n)} — ${{ok:'список получен',previous_month:'список за прошлый месяц',cached:'последняя копия',unavailable:'нет ответа',expired:'старый список скрыт'}[v.state]||'нет данных'}${v.last_ok?' · '+esc(new Date(v.last_ok).toLocaleString('ru-RU')):''}</p>`).join('')}</details>`:''}
-  </section>${external()}`;
+  </section>${results.length?`<details class="box external"><summary>Другие площадки и работодатели</summary>${external()}</details>`:external()}`;
 }
 function external(){
   if(!draft.terms.length) return `<div class="box"><h2>Ищете другую должность?</h2><p>Укажите профессию выше, чтобы открыть подборки на других площадках.</p>${btn('Указать должность','focus','soft')}</div>`;
@@ -354,7 +329,7 @@ function external(){
   const p=new URLSearchParams({text:q,search_field:'name'});
   if(area) p.set('area',area);
   if(remote) p.set('work_format','REMOTE');
-  if(s.format===2) p.set('schedule','flyInFlyOut');
+  if(!remote && s.format===2) p.set('schedule','flyInFlyOut');
   if(draft.min) p.set('salary',draft.min);
   const group=norm(terms.join(' '));
   const cards=[
@@ -386,13 +361,14 @@ function external(){
 function tile(j,i){
   return `<article class="result"><div><small>${esc(labelFor(j.status))}</small><h3>${esc(j.name)}</h3>
     ${j.company?`<p>${esc(j.company)}</p>`:''}
+    ${conditionOf(s)&&active(j)?`<small class="${decision(s,j)===2?'late':''}">${['Уточнить','Подходит','Не подходит'][decision(s,j)]} · ${esc(conditionOf(s))}</small>`:''}
     ${active(j)&&j.date?`<p class="${j.date<today()?'late':''}">${when(j.date)} · ${plans[j.status][0]}</p>`:''}</div>
     ${btn('Открыть запись','job:'+i,'soft')}</article>`;
 }
 function journal(){
   const rows=s.jobs.map((j,i)=>({j,i})).filter(({j})=>active(j)).sort((a,b)=>a.j.date.localeCompare(b.j.date));
   const visible=rows.filter(({j})=>filter==='all'||(filter==='due'?j.date&&j.date<=today():j.status===filter));
-  return `<section class="box"><p>Здесь собраны ваши вакансии и договорённости. После общения с работодателем откройте запись и выберите, что произошло.</p>
+  return `<section class="box"><p>Откройте запись, чтобы отметить ответ работодателя, проверить условия или выбрать дату следующего шага.</p>
     ${rows.length?`<div class="row">${[['all','Все'],['due','Пора сделать'],['Найдена','Сохранены'],['Отклик отправлен','Жду ответа']].map(([key,t])=>btn(t,'filter:'+key,filter===key?'primary':'soft')).join('')}</div>
     ${visible.map(({j,i})=>tile(j,i)).join('')||'<p>Таких записей пока нет.</p>'}`:
     `<h2>Пока нет активных записей</h2><p>Найдите вакансию и нажмите «В журнал». Должность, работодатель и ссылка сохранятся автоматически.</p>${btn('Найти вакансии','go:jobs','primary','search')} ${btn('Открыть архив','go:archive','text')}`}</section>`;
@@ -405,6 +381,7 @@ const statusForStage=['Найдена','Отклик отправлен','При
 function openJob(i,stage=false){
   const j=s.jobs[i], st=j?.status||(stage?statusForStage[s.answers[4]]:'Найдена');
   const inactive=j&&!active(j);
+  const proof=j&&matches(j.name,j.routeGoal??s.goal)?careerBook(s,j):null;
   const title=j?j.name:'Добавить вакансию';
   const date=j?.date??due(st);
   modal(title,`${j?`<p>${esc(j.company)}${j.unit?' · '+esc(j.unit):''}</p>
@@ -416,10 +393,13 @@ function openJob(i,stage=false){
       ${!j?.url?`<label>Ссылка на объявление, если есть<input type="url" id="url" placeholder="https://…" maxlength="1600"></label>`:''}
       <label>Что произошло?<select id="status">${options(labels,statuses.indexOf(st))}</select></label>
       <div id="follow">${follow(st,date)}</div>
+      ${fitBlock(j)}
+      ${j?.talk?`<label>Вопрос к встрече<textarea rows="2" maxlength="600" id="talkNote">${esc(j.talk)}</textarea></label>`:''}
       <details class="prep"><summary>Подходит ли мне эта вакансия?</summary>
         <p>Проверьте обязательные требования, график и дорогу. Если чего-то не хватает в объявлении, запишите вопрос работодателю.</p>
         <label>Что нужно уметь<textarea rows="2" maxlength="800" id="requirement" placeholder="Например, читать технические чертежи">${esc(j?.requirement)}</textarea></label>
-        <label>Чем я могу это подтвердить<textarea rows="2" maxlength="1500" id="example" placeholder="На практике собирал узлы по чертежам и проверял размеры деталей.">${esc(j?.example)}</textarea></label>
+        ${proof?`<div class="notice"><strong>Ваш пример из плана</strong><p class="pre">${esc(proof.text)}</p>${btn('Вставить в эту запись','reuse:'+i,'text')}</div>`:''}
+        <label>Чем я могу это подтвердить<textarea rows="2" maxlength="1500" id="example" placeholder="${esc(promptFor(j?.name||s.goal)[1])}">${esc(j?.example)}</textarea></label>
         <small>Этот пример появится в новом письме по этой вакансии. Чтобы обновить старый черновик, нажмите «Собрать заново» в разделе «Письма».</small>
       </details>
       <label>Заметки<textarea id="notes" rows="2" placeholder="Например, время встречи или вопрос об оплате" maxlength="3000">${esc(j?.note)}</textarea></label>
@@ -435,7 +415,7 @@ function follow(st,date){
       <div class="row">${[0,1,3,7].map((n,i)=>btn(['Сегодня','Завтра','Через 3 дня','Через неделю'][i],'date:'+n,'text')).join('')}</div>`}</section>`;
 }
 function dateText(date) {
-  return date?(date<today()?'Дата прошла. Дело появится в плане сразу.':fmt(date,true)+' дело появится в разделе «Сегодня».')+' Проверьте план сами, уведомлений на телефон нет.':'Выберите дату, чтобы добавить дело в план.';
+  return date?(date<today()?'Дата прошла. Дело появится в плане сразу.':fmt(date,true)+' дело появится в разделе «Мой план».')+' Проверьте план сами, уведомлений на телефон нет.':'Выберите дату, чтобы добавить дело в план.';
 }
 function invalid(id,msg) {
   const el=$(id);el.setCustomValidity(msg);el.reportValidity();el.setCustomValidity('');
@@ -450,30 +430,34 @@ function saveJob(andWrite=false) {
   if(i<0) {
     if(!name) return invalid('name','Укажите должность.');
     if(url&&s.jobs.some(j=>j.url===safeURL(url)&&norm(name)===norm(j.name))) return invalid('url','Эта вакансия уже есть в журнале или архиве.');
-    i=s.jobs.push({name,id:'user:'+Date.now(),drafts:{}})-1;
+    i=s.jobs.push({name,routeGoal:matches(name,s.goal)?s.goal:name,id:'user:'+Date.now(),drafts:{}})-1;
   }
   const j=s.jobs[i];
   if(url) j.url=safeURL(url);
-  j.company=company;j.note=$('notes').value;
+  if($('talkNote')) j.talk=$('talkNote').value.trim();
+  j.company=company;j.note=$('notes').value;rememberFit(j);
   j.requirement=$('requirement').value.trim();j.example=$('example').value.trim();
   change(j,st,date);
   if(st==='На работе') {s.employed=true;s.paused=false;}
   save('Журнал · '+labelFor(st));
   filter='all';
+  if(andWrite && decision(s,j)===2) {
+    go('today');return toast('Вы отметили, что условие не подходит. Письмо по-прежнему доступно в журнале.');
+  }
   if(andWrite) return openLetter(i);
-  go(st==='На работе'?'today':j.archived?'archive':'journal');
+  go(st==='На работе'||(st==='Найдена'&&conditionOf(s))?'today':j.archived?'archive':'journal');
   toast(date?'В плане на '+fmt(date)+' — '+plans[st][0].toLowerCase()+'.':j.archived?'Запись в архиве':'Результат сохранён');
 }
 function pick(i) {
   const x=results[i];
   if(!x||s.jobs.some(j=>j.id===x.id)) return;
-  const j={...x,note:'',drafts:{}};
+  const j={...x,routeGoal:draft.q||s.goal,note:'',drafts:{}};
   change(j,'Найдена',today());
   const idx=s.jobs.push(j)-1;
   filter='all';save('Вакансия добавлена в журнал');
   showResults();
   modal('Вакансия в журнале',`<h3>${esc(j.name)}</h3><p>${esc(j.company)}</p>
-    <ol><li>Проверьте условия и требования у работодателя.</li><li>Подготовьте письмо и отправьте отклик самостоятельно.</li><li>В журнале выберите «Отклик отправлен». Сервис предложит проверить ответ через неделю.</li></ol>
+    ${conditionOf(s)?`<p>Для вас важно «${esc(conditionOf(s))}». Проверьте это условие перед откликом.</p><p class="notice">${esc(priorityQuestion(conditionOf(s)))}</p>${btn('Записать ответ','fit:'+idx,'soft')}`:'<p>Проверьте требования и запишите, чем можете подтвердить свой опыт. Когда отправите письмо, отметьте это в журнале.</p>'}
     <div class="actions">${link('Открыть у работодателя',j.url,'primary')+btn('Написать письмо','write:'+idx)+btn('Открыть запись','job:'+idx,'text')}</div>`);
 }
 const letterNames=['Сопроводительное письмо','Напомнить об отклике','После собеседования','Уточнить причину отказа','Согласовать встречу','Уточнить условия'];
@@ -483,7 +467,7 @@ function openLetter(i){
 }
 function template(j,type){
   const name='«'+j.name+'»';
-  const proof=(j.example||s.skills20||'').trim();
+  const proof=(personalExample(s,j)||'').trim();
   return 'Здравствуйте!\n\n'+[
     'Меня заинтересовала вакансия '+name+'. '+(proof?proof:'Хочу подробнее узнать о задачах на этой должности.')+'\n\nМогу рассказать о своём опыте на встрече. Подскажите, когда вам удобно поговорить?',
     'Пишу по поводу моего отклика на вакансию '+name+'. Подскажите, пожалуйста, продолжается ли подбор и удалось ли посмотреть моё резюме?',
@@ -501,7 +485,8 @@ function letters(){
     <label>Задача<select id="letterType">${options(letterNames,letterType)}</select></label></div>
     <label>Текст письма<textarea id="letter" rows="9" maxlength="7000">${esc(j.drafts[letterType]??template(j,letterType))}</textarea></label>
     <small>Черновик сохраняется в браузере. Проверьте текст, скопируйте и отправьте его сами.</small>
-    ${letterType===0?'<p>Добавьте одно предложение о том, как вы решали похожую задачу.</p>':''}
+    ${conditionOf(s)&&decision(s,j)!==1?`<p class="hint">Перед отправкой проверьте условие «${esc(conditionOf(s))}». Оно не добавлено в письмо.</p>`:''}
+    ${letterType===0?'<p>Убедитесь, что пример в письме относится именно к этой должности.</p>':''}
     <div class="actions">${btn('Скопировать письмо','copy','primary','mail')+btn('Собрать заново','rebuild','text')+link('Перейти к работодателю',j.url)}</div>
     <p id="copyResult" role="status"></p></section>
     <section class="box"><h3>После отправки</h3><p>Откройте запись и отметьте результат. Статус изменится только после сохранения.</p>${btn('Открыть запись','job:'+selected,'soft','book')}</section>`;
@@ -509,7 +494,7 @@ function letters(){
 
 const tips=[
   ['Выбор профессии','Какая работа вам ближе? Выберите направление и сравните названия должностей. Это подсказки для поиска.'],
-  ['Резюме и примеры опыта','Выберите одно требование из объявления. В двух предложениях опишите, что вы сделали и что изменилось. Подойдёт опыт работы, практики или учёбы. Этот текст появится в новых сопроводительных письмах.'],
+  ['Резюме и примеры опыта','Выберите одно требование из объявления. В двух предложениях опишите, что вы сделали и что изменилось. Подойдёт опыт работы, практики или учёбы. В разделе «Мой план» можно выбрать, добавлять ли этот пример в письма.'],
   ['Перед откликом','Уточните место работы, обязательный разряд и график. Сравните их со своими возможностями. Назовите в письме один подходящий пример из опыта.'],
   ['Собеседование','Выберите сложную задачу из опыта. За минуту расскажите, в чём она состояла, что сделали именно вы и чем всё закончилось. Спросите, как проходит первая неделя и когда ждать решения.'],
   ['Если пришёл отказ','Запишите объяснение работодателя отдельно от собственных предположений. Если причины неизвестны, можно один раз попросить обратную связь. Повторный отклик имеет смысл, когда изменились требования или ваш опыт.'],
@@ -527,17 +512,18 @@ const directions=[
 function guide(){
   return `<section class="box"><p>Выберите задачу. Заметки к каждому шагу сохраняются на этом устройстве.</p>
   ${tips.map(([t,d],i)=>`<details class="topic" ${topic===i?'open':''}><summary>${s.done['guide'+i]?icon('check'):''}${t}</summary><p>${d}</p>
-    ${i===0?directions.map(([name,jobs],n)=>`<div class="direction"><strong>${name}</strong><div class="row">${jobs.map((x,m)=>btn(x,'try:'+n+':'+m,'soft')).join('')}</div></div>`).join(''):
+    ${i===1&&s.goal?`<p class="pre">${esc(careerBook(s)?.text||'')}</p>${btn('Мой пример для этой профессии','experience','soft')}`:i===0?directions.map(([name,jobs],n)=>`<div class="direction"><strong>${name}</strong><div class="row">${jobs.map((x,m)=>btn(x,'try:'+n+':'+m,'soft')).join('')}</div></div>`).join(''):
     `<label>${i===1?'Мой пример для резюме и письма':'Моя заметка'}<textarea rows="3" maxlength="2000" data-note="${i}" placeholder="${i===1?'Например, во время практики вёл учёт запчастей и помог сократить время поиска деталей.':'Что хочу запомнить или уточнить'}">${esc(i===1?s.skills20:s['memo'+i])}</textarea></label>`}
-    <div class="actions">${i===1?btn(s.done.resume?'Перейти к вакансиям':'Резюме готово, к вакансиям','resume','primary'):btn(s.done['guide'+i]?'Снять отметку':'Шаг выполнен','done:'+i,'soft')}
-    ${i===4?btn('Открыть архив','go:archive','text'):btn('Вернуться к плану','go:today','text')}</div></details>`).join('')}</section>`;
+    <div class="actions">${i===1?btn(s.done.resume?'Вернуться к плану':'Резюме готово','resume','primary'):btn(s.done['guide'+i]?'Снять отметку':'Шаг выполнен','done:'+i,'soft')}
+    ${i===1&&s.done.resume?'':i===4?btn('Открыть архив','go:archive','text'):btn('Вернуться к плану','go:today','text')}</div></details>`).join('')}</section>`;
 }
 function progress(){
-  const vals=stats(s.jobs), [a,b,t]=recommend(s);
+  const vals=stats(s.jobs), current=planFor(s);
   return `<div class="columns"><section class="box"><h2>Что получилось</h2>
   ${['Сохранённые вакансии','Отправленные отклики','Приглашения','Собеседования','Предложения','Отказы'].map((n,i)=>`<div class="row spread metric">${n}<strong>${vals[i]}</strong></div><progress aria-label="${n}" max="${vals[0]||1}" value="${vals[i]}"></progress>`).join('')}
-  <p class="hint">Считаем вакансии, включая архив. Каждый отмеченный этап учитывается один раз. В старых записях может не быть полной истории.</p></section>
-  <div class="box advice"><h2>${a}</h2><p>${b}</p>${btn('Перейти к совету','topic:'+t,'soft')}<h3>Разобрать вместе</h3>${btn('Сформулировать вопрос','ask','text','chat')}</div></div>`;
+  <p class="hint">Считаем вакансии, включая архив. Каждый отмеченный этап учитывается один раз. В старых записях может не быть полной истории.</p>
+  ${s.stepsTaken?.length?`<h3>Мои шаги</h3>${s.stepsTaken.map(x=>`<div class="personalLine"><strong>${esc(x.text)}</strong><small>${fmt(x.finished||x.date)}${x.goal?' · '+esc(x.goal):''}</small><p class="pre">${esc(x.outcome)}</p></div>`).join('')}`:''}</section>
+  <div class="box advice"><h2>${esc(current.title)}</h2><p>${esc(current.body)}</p>${btn(current.label,current.action,'soft')}<h3>Разобрать вместе</h3>${btn('Сформулировать вопрос','ask','text','chat')}</div></div>`;
 }
 function staff(){
   const n=stats(s.jobs);
@@ -547,7 +533,7 @@ function staff(){
    <p>${!s.ready?'Знакомство не завершено':s.employed?'Выход на работу подтверждён':s.paused?'Поиск приостановлен':'Идёт поиск работы'}</p>
    <p>Откликов — ${n[1]}. Собеседований — ${n[3]}. Предложений — ${n[4]}. Время консультаций — ${Number(s.minutes)||0} мин.</p>
    <p>${s.help?'Есть вопрос к консультанту.':'Открытых вопросов нет.'}</p>
-   ${role==='coach'?`<p class="pre">${esc(s.question)}</p><form id="consult">
+   ${role==='coach'?`<div class="notice"><strong>С чего начать разговор</strong><p>${esc(planFor(s).title)}</p>${s.nextStep?`<p>План на ${fmt(s.nextStep.date)} — ${esc(s.nextStep.text)}</p>`:''}${conditionOf(s)?`<p>Важно для человека — ${esc(conditionOf(s))}</p>`:''}${careerBook(s)?`<p>Пример из опыта — ${esc(careerBook(s).text)}</p>`:''}</div><p class="pre">${esc(s.question)}</p><form id="consult">
     <label>Рекомендация<textarea required id="advice" maxlength="2000">${esc(s.advice)}</textarea></label>
     <label>Длительность встречи в минутах<input id="minutes" type="number" min="0" max="240" required value="0"></label>
     ${submit('Сохранить в плане соискателя')}</form>
@@ -560,7 +546,7 @@ function download() {
   setTimeout(()=>URL.revokeObjectURL(el.href),5000);
 }
 function restart(next) {
-  s=next;step=selected=letterType=0;edit=broken=false;topic=-1;filter='all';
+  s=next;conditionDraft=conditionOf(s);cityDraft=moveCity();step=selected=letterType=0;edit=broken=false;topic=-1;filter='all';
   answers=[...s.answers];goal=s.goal;unsure=!goal&&answers[1]===2;
   resetSearch();save();go('today');
 }
@@ -578,11 +564,16 @@ document.addEventListener('input',e=>{
   if(['query','min','city'].includes(id)||el.name==='term') invalidate(id);
   if(id==='due') $('dateText').textContent=dateText(el.value);
   if(id==='letter') {s.jobs[selected].drafts[letterType]=el.value;save();}
-  if(el.dataset.note) {s[el.dataset.note==='1'?'skills20':'memo'+el.dataset.note]=el.value;save();}
+  if(el.dataset.note) {if(el.dataset.note==='1')s.skillsGoal=s.goal;s[el.dataset.note==='1'?'skills20':'memo'+el.dataset.note]=el.value;save();}
 });
 document.addEventListener('change',e=>{
   const el=e.target;
   switch(el.id){
+    case 'format':{
+      const moving=el.value==='3';
+      $('moving').hidden=!moving;$('toCity').disabled=!moving;$('toCity').required=moving;
+      break;
+    }
     case 'unsure':$('goal').disabled=el.checked;break;
     case 'status': {
       const st=statuses[+el.value];$('follow').innerHTML=follow(st,due(st));break;
@@ -596,6 +587,15 @@ document.addEventListener('submit',e=>{
   e.preventDefault();
   switch(e.target.id){
     case 'wizard':return nextStep();
+    case 'stepForm':return saveMyStep(false);
+    case 'experienceForm':return saveExperience();
+    case 'criterionForm':
+      return setCriterion($('criterion').value.trim());
+    case 'meeting':{
+      const current=s.jobs[Number(e.target.dataset.index)];
+      if(!$('talk').value.trim()) return invalid('talk','Запишите вопрос.');
+      current.talk=$('talk').value.trim();save('Подготовлен вопрос на встречу');go('today');return toast('Вопрос сохранён в записи о вакансии');
+    }
     case 'searchForm':return runSearch();
     case 'jobForm':return saveJob();
     case 'consult':
@@ -614,6 +614,31 @@ document.addEventListener('click',async e=>{
   switch(action) {
     case 'sections':return modal('Все разделы',`<div class="stack">${nav.map(([key,t,k])=>btn(t,'go:'+key,'soft',k)).join('')}${btn('Вопрос консультанту','ask','','chat')}</div>`);
     case 'settings':return settings();
+    case 'target':resetSearch();return go('jobs');
+    case 'condition':return conditionModal();
+    case 'skipCriterion':return setCriterion('');
+    case 'reuse':{
+      const example=careerBook(s,s.jobs[i]);
+      if(example && (!$('example').value.trim()||confirm('Заменить текущий пример текстом из плана?'))) {
+        $('example').value=example.text;$('example').focus();
+      }
+      return;
+    }
+    case 'criterion':$('criterion').value=criteria[i];return $('criterion').focus();
+    case 'fit':return expandJob(i,'fit');
+    case 'proof':return expandJob(i,'proof');
+    case 'interview':return questionFor(i);
+    case 'another':return another();
+    case 'myStep':return myStep(value==='practice');
+    case 'finishStep':return saveMyStep(true);
+    case 'removeStep':
+      if(confirm('Удалить запланированный шаг? Остальные записи сохранятся.')) {
+        s.nextStep=null;save('Шаг снят с плана');go('today');
+      }
+      break;
+    case 'experience':return experienceModal();
+    case 'resumeReview':return reviewResume();
+    case 'useQuery':return useQuery();
     case 'home':edit=false;return go('today');
     case 'go':if(value==='journal') filter='all';if(target.closest('.hero')) resetSearch();return go(value);
     case 'role':role=value;closeModal();return render(true);
@@ -628,8 +653,8 @@ document.addEventListener('click',async e=>{
     }break;
     case 'prev':rememberStep();step--;return render(true);
     case 'skip':if(edit){edit=false;return go('today');}
-      s.ready=true;save();return go('jobs');
-    case 'profile':answers=[...s.answers];goal=s.goal;unsure=!goal&&answers[1]===2;step=0;edit=true;return go('today');
+      s.ready=true;save();return go('today');
+    case 'profile':conditionDraft=conditionOf(s);cityDraft=moveCity();answers=[...s.answers];goal=s.goal;unsure=!goal&&answers[1]===2;step=0;edit=true;return go('today');
     case 'pause':s.paused=!s.paused;save();return go('today');
     case 'employment':
       if(confirm(s.employed?'Возобновить план поиска работы?':'Подтвердить выход на работу? Напоминания о поиске будут приостановлены.')){
@@ -665,9 +690,15 @@ document.addEventListener('click',async e=>{
       break;
     }
     case 'topic':topic=i;go('guide');document.querySelector('.topic[open]')?.scrollIntoView({block:'nearest'});break;
-    case 'try':s.goal=directions[i][1][+arg];s.salary='';s.terms=[];s.done.guide0=true;resetSearch();save('Выбрано направление');return go('jobs');
+    case 'try':{
+      const name=directions[i][1][+arg];
+      if(s.goal){
+        stopSearch();draft={q:name,terms:[name],city:s.city,min:'',dirty:false,all:false};return go('jobs');
+      }
+      s.goal=name;s.salary='';s.terms=[];s.answers[1]=0;s.done.guide0=true;resetSearch();save('Выбрано направление');return go('today');
+    }
     case 'done':s.done['guide'+i]=!s.done['guide'+i];topic=i;save();return render();
-    case 'resume':s.done.resume=s.done.guide1=true;save('Резюме готово');resetSearch();return go('jobs');
+    case 'resume':s.answers[2]=0;s.done.resume=s.done.guide1=true;save('Резюме готово');resetSearch();return go('today');
   }
 });
 let day=today();

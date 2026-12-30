@@ -51,6 +51,7 @@ main{flex:1}
 .notice{margin:15px 0}
 .notice p{margin:5px 0}
 fieldset{padding:0;border:0}
+label[hidden]{display:none}
 label{display:block;font-weight:700;margin-bottom:16px;font-size:15px}
 input,select,textarea{font:400 16px/1.4 Manrope,Arial,sans-serif;color:var(--ink);border:1px solid #aebfc6;border-radius:10px;display:block;padding:11px 13px;width:100%;margin-top:7px;min-height:48px;background:white;max-width:100%}
 textarea{resize:vertical;min-height:86px}
@@ -240,3 +241,44 @@ dialog ol{padding-left:20px}
 .prep{padding:0 0 12px}
 #dialog .prep summary{font-size:15px}
 #dialog:has(.prep) .actions button{padding:11px 8px;font-size:14px}
+
+/* Personal plan */
+.questions .note{margin:0 0 6px;text-align:left}
+.personal .row{gap:7px 17px}
+.personal .text{font-size:14px}
+.personal .over{font-size:14px;flex-wrap:nowrap}
+.personal h2{line-height:1.13}
+.personal p{font-size:16px;line-height:1.55}
+.personal img{width:43%}
+.notebook{margin-top:24px;grid-template-columns:1fr 1.12fr}
+.notebook .box{height:100%;margin-bottom:0}
+.notebook .compass{background:#fffaf0;border-color:#e8dfcd}
+.compass .focusName{display:block;color:var(--deep);font-size:21px;margin:17px 0 4px;line-height:1.2}
+.personalLine{margin-top:16px;padding-top:16px;border-top:1px solid #c9d8d6}
+.personalLine>strong{display:block}
+.personalLine p{margin:6px 0}
+.personalLine .pre{max-height:160px;overflow:auto}
+.examples{margin:16px 0;gap:6px}
+.examples button{min-height:36px;font-size:14px;text-align:left}
+#jobForm .fit{padding:10px 0 14px}
+#jobForm .fit summary{margin-bottom:6px}
+.strip{margin:0 0 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;background:#dcefeb;border-radius:12px}
+.strip button{flex:none}
+.external{padding:15px 25px}
+.external>.box{border:0;margin:0;padding:16px 0}
+@media(min-width:861px){.hero.personal>div{width:59%}.personal .row button{max-width:100%}}
+@media(max-width:1060px){.notebook{grid-template-columns:1fr;gap:16px}.strip{display:block}}
+@media(max-width:680px){
+  .personal img{width:67%}
+  .personal .row{align-items:flex-start;flex-direction:column;gap:3px}
+  .notebook{margin-top:16px}
+  .personal{padding-bottom:115px}
+  .personal .over{font-size:13px}
+  .personal .row button{max-width:100%}
+  .strip .text{white-space:normal;text-align:left}
+}
+
+.place{max-width:28ch}
+.over svg,.task>svg{flex:none}
+@media(min-width:681px){.hero.personal img{max-height:100%;object-fit:contain;object-position:bottom right}}
+@media(max-width:680px){.hero.personal img{pointer-events:none}.notebook .task{align-items:flex-start}}
