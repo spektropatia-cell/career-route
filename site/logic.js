@@ -104,21 +104,30 @@ const plans={
   'Принято':['Подготовиться к первому дню',1,'Уточните место встречи, время и что взять с собой. После первой смены отметьте выход на работу.'],
   'На работе':['Обсудить первые задачи',null,'Уточните, как руководитель оценит первую неделю работы.'],
   'Отказ':['Разобрать обратную связь',null,'Запись останется в архиве. Если работодатель назвал причину, сохраните её в заметках.'],
-  'Закрыта':['Завершить работу с вакансией',null,'Запись останется в архиве. Её можно будет вернуть в журнал.']
+  'Закрыта':['Завершить работу с вакансией',null,'Запись останется в архиве. Её можно будет вернуть в журнал.'],
+  'Уточнение':['Проверить ответ на вопрос',3,'Вы уточнили условия. Когда придёт ответ, решите, стоит ли отправлять резюме.']
 };
-const labels=['Вакансия сохранена','Отклик отправлен','Повторное письмо отправлено','Получено приглашение','Встреча назначена','Собеседование прошло','Есть предложение','Предложение принято','Вышел на работу','Получен отказ','Больше не рассматриваю'];
+const labels=['Вакансия сохранена','Отклик отправлен','Повторное письмо отправлено','Получено приглашение','Встреча назначена','Собеседование прошло','Есть предложение','Предложение принято','Вышел на работу','Получен отказ','Больше не рассматриваю','Вопрос задан, жду ответа'];
 const statuses=Object.keys(plans);
 const labelFor=st=>labels[statuses.indexOf(st)] || st;
 const due=st=>plans[st][1]===null?'':plus(plans[st][1]);
 const active=j=>!j.archived && !['Отказ','Закрыта'].includes(j.status);
+const isWaiting=j=>active(j)&&['Отклик отправлен','Напомнил о себе','Собеседование','Уточнение'].includes(j.status);
+const isSaved=j=>active(j)&&j.status==='Найдена'&&!j.date;
+const belongs=(s,j)=>!s.goal||norm(j.routeGoal??s.goal)===norm(s.goal)||matches(j.name,s.goal);
+const jobLine=j=>j.name+(j.company?' · '+j.company:'');
 function flags(j,st) {
+  if(st==='На работе')j.started=true;
+  if(st==='Уточнение')j.contacted=true;
   if(['Отклик отправлен','Напомнил о себе'].includes(st)) j.applied=true;
   if(['Приглашение','Встреча назначена'].includes(st)) j.responded=true;
   if(st==='Собеседование') j.interviewed=true;
   if(['Предложение','Принято','На работе'].includes(st)) j.offered=true;
   if(st==='Отказ') j.refused=true;
 }
+const startsNewAttempt=(j,status)=>j.status!==status&&!['Закрыта','Отказ'].includes(status);
 function change(j,status,date) {
+  if(startsNewAttempt(j,status))j.noReply=false;
   j.history??=[];
   if(j.status!==status || j.date!==date || !j.history.length)
     j.history.push({status,date:today(),next:date});
@@ -144,6 +153,8 @@ function migrate(old) {
 
   const validStep=x=>x&&typeof x.text==='string'&&x.text.trim()&&typeof x.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(x.date)&&Number.isFinite(Date.parse(x.date));
   s.nextStep=validStep(s.nextStep)?s.nextStep:null;
+  s.queuedStep=validStep(s.queuedStep)?s.queuedStep:null;
+  if(!s.nextStep&&s.queuedStep){s.nextStep=s.queuedStep;s.queuedStep=null;}
   s.stepsTaken=Array.isArray(s.stepsTaken)?s.stepsTaken.filter(validStep):[];
   if(s.skills20&&s.skillsGoal&&!s.examples.some(x=>x.key===norm(s.skillsGoal)))
     s.examples.push({key:norm(s.skillsGoal),text:s.skills20,allow:false});
@@ -161,10 +172,11 @@ function migrate(old) {
     if(typeof x.example!=='string') x.example='';
     for(const entry of x.history) if(entry) flags(x,entry.status);
     flags(x,x.status);
-    if(!/^\d{4}-\d\d-\d\d$/.test(x.date)) x.date=due(x.status);
+    if(!/^\d{4}-\d\d-\d\d$/.test(x.date)) x.date=x.status==='Найдена'?'':due(x.status);
     if(!x.drafts || typeof x.drafts!=='object') x.drafts={};
     return x;
   });
+  if(typeof s.needsEntry!=='boolean')s.needsEntry=s.answers[4]>0&&!s.jobs.some(j=>belongs(s,j)&&j.status!=='Найдена');
   return s;
 }
 function stats(jobs) {

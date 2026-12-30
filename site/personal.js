@@ -58,31 +58,37 @@ function planFor(person,day=today()){
   const rows=queue(person),priority=conditionOf(person);
   const card=(title,body,label,action,reason='')=>({title,body,label,action,reason});
   if(person.paused) return card('Поиск на паузе','Договорённости остались в журнале. Возвращайтесь, когда будете готовы.','Продолжить поиск','pause');
+  if(person.employed&&person.done.guide6) return card('Вы завершили маршрут','Вы вышли на работу и отметили первый этап адаптации. В журнале останутся ваши договорённости и примеры опыта.','Посмотреть итоги','go:stats','Первая неделя');
   if(person.employed) return card('Согласуйте задачи первой недели',plans['На работе'][2],'Составить план','topic:6');
-  const due=rows.filter(({j})=>j.date<=day);
-  const special=['Встреча назначена','Принято','Предложение','Приглашение','Собеседование'];
+  const special=['Встреча назначена','Принято','Предложение','Приглашение'];
   const appointment=rows.find(({j})=>special.includes(j.status)&&j.date<=plus(1,day));
-  const contact=due.find(({j})=>j.status!=='Найдена');
-  const personal=person.nextStep;
+  const contact=rows.find(({j})=>j.status!=='Найдена'&&j.date<=day);
+  const personal=[person.nextStep,person.queuedStep].filter(x=>x&&(!x.goal||!goal||norm(x.goal)===norm(goal))).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  const openStep=personal===person.queuedStep?'myStep:second':'myStep';
   if(personal && !appointment && !contact && personal.date<=day)
-    return card('Ваш шаг на сегодня',personal.text,'Отметить результат','myStep',personal.date<day?'Вы намечали это на '+fmt(personal.date)+'. Можно перенести.':'Вы выбрали этот шаг сами.');
-  const next=appointment||contact||due[0]||rows.find(({j})=>special.includes(j.status));
+    return card('Ваш шаг на сегодня',personal.text,'Отметить результат',openStep,personal.date<day?'Вы намечали это на '+fmt(personal.date)+'. Можно перенести.':'Вы выбрали этот шаг сами.');
+  const work=rows.find(({j})=>j.status==='Найдена'&&j.date<=day&&belongs(person,j));
+  const next=appointment||contact||work||rows.find(({j})=>special.includes(j.status));
   if(next) {
     const {j,i}=next, line=j.name+(j.company?' · '+j.company:'');
-    const why=j.date<day?'Вы планировали вернуться к этой записи '+fmt(j.date)+'.':'В вашем плане на '+fmt(j.date)+'.';
+    const why=j.date<day?'План на '+fmt(j.date):'В вашем плане · '+fmt(j.date);
+    if(j.status==='Приглашение')return card('Согласуйте время встречи',line+'. Уточните удобное время, адрес или ссылку. Когда определитесь, внесите дату в план.','Записать дату встречи','result:'+i+':4',why);
+    if(isWaiting(j))return card(j.status==='Собеседование'?'Что решили после встречи?':j.status==='Уточнение'?'Удалось уточнить условия?':'Есть ли ответ работодателя?',line+'. Проверьте переписку и звонки. Если ответа пока нет, можно перенести срок.','Отметить результат','reply:'+i,why);
     if(j.status==='Найдена'){
+      if(j.direct)return card('Свяжитесь с работодателем',line+'. Уточните, есть ли подходящая работа и как договориться о встрече.','Открыть текст для разговора','enquire:'+i,why);
       if(priority&&decision(person,j)===2) return card('Стоит ли продолжать этот отклик?',line+'. Вы отметили, что условие «'+priority+'» не выполняется. Можно оставить запись для переговоров или убрать в архив.','Решить по вакансии','job:'+i,why);
-      if(priority&&decision(person,j)===0) return card('Сначала уточните важное условие',line+'. Вам важно «'+priority+'». Уточните это у работодателя до отправки резюме.','Проверить условие','fit:'+i,why);
+      if(priority&&decision(person,j)===0) return card('Сначала уточните важное условие',line+'. Вам важно «'+priority+'». Уточните это у работодателя до отправки резюме.','Подготовить вопрос','enquire:'+i,why);
+      if(j.drafts?.[0]?.trim())return card('Продолжите письмо',line+'. Ваш черновик сохранён. Проверьте его и отметьте отправку, когда действительно отправите письмо.','Открыть черновик','write:'+i,why);
       if(!j.example && !personalExample(person,j)&&careerBook(person,j)&&matches(j.name,j.routeGoal??person.goal))
         return card('Выберите пример для этого письма',line+'. В вашем плане уже есть пример. Его можно добавить только к этой вакансии или заменить другим.','Сверить пример','proof:'+i,why);
       if(!j.example && !personalExample(person,j)) return card('Подберите один пример для отклика',line+'. '+promptFor(j.name)[0],'Записать пример','proof:'+i,why);
       return card('Проверьте письмо перед отправкой',line+'. Пример опыта уже готов. Сверьте его с требованиями и отправьте письмо работодателю, если условия подходят.','Открыть письмо','write:'+i,why);
     }
     if(j.status==='Встреча назначена' && j.date<day)
-      return card('Как прошла встреча?',line+'. Если вы уже поговорили, выберите «Собеседование прошло» и укажите, когда ждать решения. Если встречу перенесли, измените дату.','Обновить запись','job:'+i,why);
+      return card('Как прошла встреча?',line+'. Если вы уже поговорили, запишите, когда ждать решения. Если встречу перенесли, измените дату в журнале.','Собеседование прошло','result:'+i+':5',why);
     if(j.status==='Встреча назначена' || j.status==='Предложение'){
       const meeting=j.status==='Встреча назначена';
-      let text=plans[j.status][2];
+      let text=meeting?'Подготовьте пример работы и вопрос о первых задачах. После разговора запишите, когда ждать решения.':plans[j.status][2];
       if(priority) {
         const fit=decision(person,j);
         text=fit===2?'Условие «'+priority+'» пока не выполняется. Обсудите, возможны ли изменения.':
@@ -90,30 +96,26 @@ function planFor(person,day=today()){
              'Вам важно «'+priority+'». '+(norm(j.criterion)===norm(priority)&&j.interviewQuestion||priorityQuestion(priority));
         if(j.answer && norm(j.criterion)===norm(priority)) text+=' Ваша запись — '+j.answer;
       }
+      if(meeting&&j.note)text='Ваша заметка — '+String(j.note).slice(0,170)+(String(j.note).length>170?'…':'')+' '+text;
       if(meeting&&j.talk&&!text.includes(j.talk)) text+=' Ваш вопрос — '+j.talk;
       return card(meeting?'Подготовьтесь к встрече':'Сверьте условия предложения',line+'. '+text,'Открыть запись','job:'+i,why);
     }
     return card(plans[j.status][0],line+'. '+plans[j.status][2],'Открыть запись','job:'+i,why);
   }
-  if(!person.jobs.length&&person.answers[4]>0) return card(
-    ['','Когда ждать ответа?','Когда состоится встреча?','О чём договорились на встрече?','Что вам предложили?'][person.answers[4]],
-    'Запишите должность и ближайшую дату. '+(priority?'При разговоре уточните ваше условие «'+priority+'».':'Ссылка на объявление не нужна.'),
-    'Добавить в журнал','add:stage','Вы уже общаетесь с работодателем.');
-  if(personal) return card('Вы выбрали следующий шаг',personal.text,'Посмотреть или перенести','myStep','Запланировано на '+fmt(personal.date));
-  if(!goal) return card('Что вам нравится делать?','Начните с занятия, в котором чувствуете себя уверенно. Посмотрите, в каких профессиях оно пригодится.','Выбрать занятие','topic:0','Профессию можно выбрать позже.');
-  const related=person.jobs.filter(j=>norm(j.routeGoal??goal)===norm(goal)||matches(j.name,goal));
-  const saved=careerBook(person), [,applied,invited,interviews,offers,refusals]=stats(related);
-  if(interviews>=3&&!offers&&!person.done.guide3) return card('Разберите один трудный вопрос','Что вам хотелось бы ответить по-другому? Запишите вариант для следующей встречи.','Разобрать встречу','topic:3','В журнале уже есть несколько собеседований без предложения.');
-  if(refusals>=3&&!offers&&!person.done.guide4) return card('Сравните обратную связь','Вспомните только то, что сказали работодатели. Если причины не назвали, можно спросить о них.','Разобрать отказы','topic:4','В журнале несколько отказов.');
-  const quiet=person.jobs.filter(j=>active(j)&&['Отклик отправлен','Напомнил о себе'].includes(j.status)&&j.date>day);
-  if(applied>=5&&!invited&&!interviews&&!offers&&!saved&&!quiet.length) return card('Проверьте начало резюме','Какая задача повторяется в объявлениях? Покажите, как вы уже её решали.','Подобрать пример','experience','В журнале пять или больше откликов без отмеченного приглашения.');
-  if(quiet.length) {
-    const j=quiet.slice().sort((a,b)=>a.date.localeCompare(b.date))[0];
-    if(j.talk) return card('Вопрос к встрече готов',j.name+'. Вы хотите спросить — «'+j.talk+'»','Изменить вопрос','interview:'+person.jobs.indexOf(j),'Проверьте ответ работодателя '+fmt(j.date)+'.');
-    if(decision(person,j)===1)
-      return card('Подготовьте вопрос о работе',j.name+'. Условие «'+priority+'» вам подходит. Что ещё вы хотите узнать о задачах или команде?','Записать вопрос','interview:'+person.jobs.indexOf(j),'Проверьте ответ работодателя '+fmt(j.date)+'.');
-    return card('Вы уже отправили отклик',j.name+'. Вернитесь к переписке '+fmt(j.date)+'. Пока можно подготовить один вопрос к будущей встрече.','Подготовить вопрос','interview:'+person.jobs.indexOf(j),'До выбранной даты напоминать о себе рано.');
+  if(person.needsEntry??(person.answers[4]>0&&!person.jobs.some(j=>belongs(person,j)&&j.status!=='Найдена')))
+    return card('О чём договорились с работодателем?','Запишите ближайшую дату. Можно обойтись без объявления, ссылки и резюме.','Записать договорённость','fast:'+(person.answers[4]||1),'Продолжим с разговора');
+  const d=diagnose(person,day);
+  if(d.action&&d.key!==person.reviewed&&(d.action!=='review'||!person.queuedStep))
+    return card(d.barrier,d.summary,'Разобрать результат',d.action,'Завершённых попыток по цели «'+goal+'» — '+d.closed.length);
+  if(personal) return card('Вы выбрали следующий шаг',personal.text,'Посмотреть или перенести',openStep,'Запланировано на '+fmt(personal.date));
+  const waiting=rows.find(({j})=>isWaiting(j)&&j.date>day&&belongs(person,j));
+  if(waiting) {
+    const {j,i}=waiting;
+    const message=j.status==='Собеседование'?'Вы уже прошли собеседование.':j.status==='Уточнение'?'Вы уже задали вопрос.':'Вы уже связались с работодателем.';
+    return card('До '+fmt(j.date)+' можно подождать', jobLine(j)+'. '+message+' Вернитесь к переписке в выбранный день.'+(j.talk?' Ваш вопрос к встрече — '+j.talk:' Можно обсудить работу с другой компанией.'),'Выбрать другой контакт','contact','Ждём ответа');
   }
+  if(!goal) return card('Что вам нравится делать?','Начните с занятия, в котором чувствуете себя уверенно. Посмотрите, в каких профессиях оно пригодится.','Выбрать занятие','topic:0','Профессию можно выбрать позже.');
+  const saved=careerBook(person);
   if(person.answers[0]===4&&!priority&&!person.skipCriterion) return card(info[0],info[1],'Указать своё условие','condition','Вы рассматриваете смену места работы.');
   const review=person.answers[2]>0&&!person.done.resume;
   if(!saved && (review||[0,2,3].includes(person.answers[0]))) {
@@ -126,20 +128,29 @@ function planFor(person,day=today()){
   }
   if(review)
     return card('Добавьте пример в резюме','Для должности «'+goal+'» уже есть пример. Поставьте его рядом с нужным навыком и проверьте, понятно ли, что сделали именно вы.','Проверить резюме','resumeReview','Вы хотели подготовить резюме.');
-  if(!priority&&person.skipCriterion)
-    return card('Сравните требования с вашим опытом','Выберите одну вакансию по запросу «'+goal+'». Для начала проверьте, какие навыки обязательны и что вы уже умеете.','Посмотреть вакансии','target','Можно начать с одной задачи');
-  if(!priority) return card('Что для вас важно в новой работе?','Вспомните одно условие, от которого зависит ваше решение. Оно поможет выбрать подходящий вариант по направлению «'+goal+'».','Указать условие','condition','Один критерий для сравнения предложений');
-  return card('Проверьте одну вакансию', 'Вам важно «'+priority+'». Посмотрите условия по запросу «'+goal+'». Если нужных сведений нет, сохраните вакансию и подготовьте вопрос работодателю.','Посмотреть вакансии','target',person.answers[0]===4?'Сравните с нынешней работой':saved?'Пример для отклика готов':'Ваше условие поможет выбрать');
+  if(!priority&&!person.skipCriterion) return card('Что важно выяснить до отклика?','Назовите одно условие, от которого зависит ваше решение. Если вы уже готовы поговорить с работодателем, можно сразу перейти к обращению.','Указать условие','condition','Моя цель · '+goal);
+  if(person.jobs.some(j=>isSaved(j)&&belongs(person,j)))return card('Выберите один вариант для разговора','Откройте сохранённую запись. Вы сможете подготовить вопрос работодателю или оставить запись на потом.','Выбрать из сохранённых','contact','Моя цель · '+goal);
+  return card('С кем вы хотите связаться?',
+    (priority?'Вам важно «'+priority+'». ':'')+'Можно обратиться в знакомую компанию, даже если она не опубликовала вакансию. Подготовим текст для звонка или сообщения.',
+    'Подготовить обращение','contact','Моя цель · '+goal);
 }
 
 function home(){
   const step=planFor(s),rows=queue(s),saved=careerBook(s),condition=conditionOf(s),activeRoute=!s.paused&&!s.employed;
   const focus=s.goal||'Пока выбираю профессию';
   const format=s.format===3&&norm(s.city)!=='норильск'?'С переездом · '+s.city:modes[s.format]||s.city;
-  return `<section class="hero personal"><img src="north.svg" alt=""><div>
+  const pending=rows.find(({j})=>isWaiting(j)&&j.date>today()&&belongs(s,j));
+  const appointment=step.action.match(/^job:(\d+)$/);
+  const isMeeting=appointment&&s.jobs[+appointment[1]]?.status==='Встреча назначена';
+  const extra=isMeeting?btn('Встреча прошла','result:'+appointment[1]+':5','text'):
+    step.action==='contact'&&pending?btn('Уже есть ответ','reply:'+pending.i,'text'):
+    step.action==='condition'?btn('Сразу к обращению','contact','text'):
+    step.action.startsWith('enquire:')&&condition?btn('Я знаю условия','fit:'+step.action.split(':')[1],'text'):'';
+  return `${undoStrip()}<section class="hero personal"><img src="north.svg" alt=""><div>
     <div class="over">${icon('route')}${esc(step.reason||'Мой маршрут')}</div>
     <h2>${esc(step.title)}</h2><p>${esc(step.body)}</p>
-    <div class="row">${btn(step.label,step.action,'primary')}${activeRoute?btn('Выбрать другой шаг','another','text'):''}</div></div></section>
+    <div class="row">${btn(step.label,step.action,'primary')}${extra||(activeRoute?btn('Выбрать другой шаг','another','text'):'')}</div></div></section>
+    ${activeRoute?`<div class="quickLine">${btn('Записать разговор','conversation','text','chat')}${btn('К консультации','brief','text','list')}${extra?btn('Выбрать другой шаг','another','text','route'):''}</div>`:''}
     <div class="columns notebook"><section class="box compass">
     <div class="row spread"><h2>Моя цель</h2>${btn('Изменить','profile','text','edit')}</div>
     <strong class="focusName">${esc(focus)}</strong><small>${esc(format)}</small>
@@ -148,16 +159,20 @@ function home(){
     ${s.goal?`<div class="personalLine"><strong>Мой пример для отклика</strong>
     ${saved?`<p class="pre">${esc(saved.text)}</p><small>${saved.allow?'Добавляется в новые письма по этой профессии':'Только в моём плане'}</small>`:''}${btn(saved?'Изменить пример':'Подобрать пример','experience','text',saved?'edit':'plus')}</div>`:''}</section>
     <section class="box agenda"><div class="row spread"><h2>Ближайшие дела</h2>${btn('Журнал','go:journal','text','book')}</div>
-    ${activeRoute?s.nextStep?`<button class="task plain" data-a="myStep"><strong class="${s.nextStep.date<today()?'late':''}">${when(s.nextStep.date)}</strong><span>${esc(s.nextStep.text)}<small>Мой шаг</small></span>${icon('next')}</button>`:btn('Запланировать свой шаг','myStep','text','plus'):''}
+    ${activeRoute?[s.nextStep,s.queuedStep].map((x,i)=>x?`<button class="task plain" data-a="myStep${i?':second':''}"><strong class="${x.date<today()?'late':''}">${when(x.date)}</strong><span>${esc(x.text)}<small>Мой шаг${x.goal?' · '+esc(x.goal):''}</small></span>${icon('next')}</button>`:'').join('')+(s.nextStep?'':btn('Запланировать свой шаг','myStep','text','plus')):''}
     ${!activeRoute?'<p>Напоминания приостановлены. Все даты есть в журнале.</p>':
      rows.length?rows.slice(0,4).map(({j,i})=>`<button class="task plain" data-a="job:${i}"><strong class="${j.date<today()?'late':''}">${when(j.date)}</strong><span>${esc(plans[j.status][0])}<small>${esc(j.name)}${j.company?' · '+esc(j.company):''}</small></span>${icon('next')}</button>`).join(''):
-     `<p>Уже общаетесь с работодателем? Запишите дату следующего разговора, чтобы она появилась здесь.</p>${btn('Записать договорённость','add','soft','calendar')}`}
-    ${s.advice||s.help?`<div class="personalLine"><h3>К консультации</h3>${s.help?`<p>${esc(s.question)}</p>`:''}${s.advice?`<strong>Совет консультанта</strong><p class="pre">${esc(s.advice)}</p>`:''}</div>`:''}
+     `<p>Здесь появятся даты встреч и ответов. Сохранённые варианты без срока останутся в журнале.</p>`}
+    ${rows.length>4?btn('Показать все дела ('+rows.length+')','go:journal','text'):''}
+    ${s.jobs.some(isSaved)?btn('Отложено без срока · '+s.jobs.filter(isSaved).length,'saved','text','book'):''}
+    ${activeRoute&&pending&&!pending.j.talk&&pending.j.status==='Отклик отправлен'?btn('Подготовить вопрос к встрече','interview:'+pending.i,'text','chat'):''}
+    ${s.advice||s.help?`<div class="personalLine"><h3>К консультации</h3>${s.help?`<p>${esc(s.question)}</p>`:''}${s.advice?`<strong>Совет консультанта</strong><p class="pre">${esc(s.advice)}</p>${activeRoute&&!s.queuedStep&&s.advice!==s.adopted?btn('Добавить совет в план','adopt','text'):''}`:''}</div>`:''}
     </section></div>`;
 }
 function another(){
   modal('Чем заняться сейчас?',`<p>Выберите то, что сейчас полезнее. Назначенные встречи и сроки останутся в плане.</p><div class="stack">
     ${btn(s.nextStep?'Мой запланированный шаг':'Записать свой шаг','myStep','soft','calendar')}
+    ${btn('Связаться с работодателем','contact','','chat')}
     ${btn('Определиться с профессией','topic:0','','compass')}
     ${s.goal?btn('Подобрать пример из опыта','experience','','edit'):''}
     ${btn('Уточнить условия работы','condition','','check')}
@@ -243,13 +258,13 @@ function useQuery(){
   resetSearch();save('Изменена цель поиска');go('today');toast('Новая цель сохранена. Журнал остался на месте.');
 }
 
-function myStep(practice=false) {
-  const x=s.nextStep;
+function myStep(practice=false,second=false) {
+  const x=second?s.queuedStep:s.nextStep;
   const tip=practice?'Выберите небольшую задачу, чтобы попробовать свои силы после перерыва. '+promptFor(s.goal)[0]:
     'Выберите одно посильное дело. Например, попросить знакомого посмотреть резюме или договориться о пробном собеседовании.';
-  modal(x?'Мой шаг':practice?'С чего начать практику?':'Что вы хотите сделать?',`<form id="stepForm">
+  modal(x?'Мой шаг':practice?'С чего начать практику?':'Что вы хотите сделать?',`<form id="stepForm" data-slot="${second?1:0}">
     <p>${x?'Дату можно изменить. Когда закончите, отметьте результат. Он сохранится в разделе «Прогресс».':esc(tip)}</p>
-    <label>Мой шаг<input id="stepText" required maxlength="200" value="${esc(x?.text)}" placeholder="${practice?'Повторить знакомую задачу':'Попросить отзыв о резюме'}"></label>
+    <label>Мой шаг<input id="stepText" required maxlength="2000" value="${esc(x?.text)}" placeholder="${practice?'Повторить знакомую задачу':'Попросить отзыв о резюме'}"></label>
     <label>Когда вернуться к этому делу<input type="date" id="stepDue" required value="${esc(x?.date||today())}"></label>
     <small>Дело появится в разделе «Мой план». Уведомление на телефон не придёт.</small>
     ${x?`<label>Что получилось<textarea rows="3" maxlength="800" id="outcome" placeholder="Можно оставить пустым">${esc(x.outcome)}</textarea></label>`:''}
@@ -260,11 +275,13 @@ function saveMyStep(finished){
   if(!$('stepForm').reportValidity()) return;
   const text=$('stepText').value.trim(),date=$('stepDue').value;
   if(!text) return invalid('stepText','Опишите своё дело.');
-  const item={goal:s.nextStep?.goal??s.goal,text,date,outcome:$('outcome')?.value.trim()||''};
+  const key=$('stepForm').dataset.slot==='1'?'queuedStep':'nextStep';
+  const item={goal:s[key]?.goal??s.goal,text,date,outcome:$('outcome')?.value.trim()||''};
   if(finished) {
     s.stepsTaken=[{...item,finished:today()},...(s.stepsTaken||[])];
-    s.nextStep=null;
-  } else s.nextStep=item;
+    s[key]=null;
+    if(!s.nextStep){s.nextStep=s.queuedStep;s.queuedStep=null;}
+  } else s[key]=item;
   save(finished?'Выполнен свой шаг':'Обновлён личный план');go('today');
   toast(finished?'Результат сохранён в разделе «Прогресс»':'Ваш шаг сохранён в плане');
 }

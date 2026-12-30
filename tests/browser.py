@@ -40,13 +40,14 @@ with sync_playwright() as pw:
     el('.hero [data-a="experience"]').click()
     fill('evidence','Пример стажировки.');el('#allowExample').check();submit('experienceForm')
     el('.hero [data-a="condition"]').click(); fill('criterion','Только дневные смены');submit('criterionForm')
-    el('.hero [data-a="target"]').click()
+    click('contact'); click('target')
     el('.result').wait_for()
     assert 'Слесарь-ремонтник' in el('.result').inner_text()
     assert 'area=246' in el('a[href*="hh.ru"]').get_attribute('href')
     el('.result button').click()
-    el('dialog [data-a="job:0"]').click()
-    el('.fit summary').click()
+    assert read()['jobs'][0]['date']==''
+    pg.reload();assert pg.evaluate('queue(s).length')==0
+    click('saved');click('begin:0');click('fit:0')
     assert 'смен' in el('#interviewQuestion').input_value()
     el('#fitValue').select_option('2');fill('employerAnswer','Есть ночные смены.');submit('jobForm')
     assert 'не выполняется' in el('.hero').inner_text()
@@ -64,6 +65,11 @@ with sync_playwright() as pw:
     el('#letterType').select_option('1')
     el('#letterType').select_option('0')
     assert el('#letter').input_value()=='Мой черновик'
+    submit('sentForm')
+    assert read()['jobs'][0]['status']=='Отклик отправлен'
+    click('undoMark')
+    assert read()['jobs'][0]['status']=='Найдена' and not read()['jobs'][0].get('applied')
+    assert 'Продолжите письмо' in el('.hero').inner_text()
     click('job:0')
     el('#status').select_option('1')
     assert el('#due').input_value()==pg.evaluate('plus(7)')
@@ -120,6 +126,12 @@ with sync_playwright() as pw:
     assert read()['minutes']==15
     click('home')
     assert 'Попробуйте начать' in el('#main').inner_text()
+    click('myStep');fill('stepText','Собрать портфолио');submit('stepForm')
+    click('adopt');submit('adopt')
+    assert read()['nextStep']['text']=='Собрать портфолио' and 'Попробуйте' in read()['queuedStep']['text']
+    click('brief');assert 'Собрать портфолио' in el('#brief').inner_text();click('close')
+    click('myStep:second');click('finishStep')
+    assert not read()['queuedStep'] and read()['nextStep']['text']=='Собрать портфолио'
     click('settings');click('role:lead')
     assert '15 мин' in el('.staff').inner_text()
     click('home');click('about')
@@ -161,7 +173,7 @@ with sync_playwright() as pw:
     fresh();start(0,'Слесарь',situ='4')
     assert 'ради чего' in el('.hero').inner_text()
     el('.hero button').click();click('criterion:0');submit('criterionForm')
-    assert 'Только дневные смены' in el('.hero').inner_text() and 'Посмотреть вакансии' in el('.hero').inner_text()
+    assert 'Только дневные смены' in el('.hero').inner_text() and 'Подготовить обращение' in el('.hero').inner_text()
     for w in [320,375,390,768,1024,1440]:
         pg.set_viewport_size(dict(width=w,height=850))
         check_width()
@@ -169,18 +181,61 @@ with sync_playwright() as pw:
     click('settings'); el('dialog [data-a=profile]').click();submit('wizard')
     el('#format').select_option('3');fill('toCity','Красноярск');submit('wizard');submit('wizard')
     assert read()['city']=='Красноярск' and 'Красноярск' in el('.compass').inner_text()
-    el('.hero button').click()
+    click('go:jobs')
     assert 'area=54' in el('a[href*="hh.ru"]').get_attribute('href')
     click('go:today');click('condition');click('skipCriterion')
     assert read()['skipCriterion'] and not read()['condition']
-    assert el('.hero button').get_attribute('data-a')=='target'
-    fresh();start(2,'Швея')
-    click('add:stage')
-    assert el('#status').input_value()=='3'
-    fill('name','<img src=x onerror=alert(1)>')
-    submit('jobForm')
-    assert not pg.locator('.result img').count()
-    print('OK · undecided applicant, resume, existing invitation, escaping',flush=True)
+    assert el('.hero button').get_attribute('data-a')=='contact'
+    def fast(t,job='Слесарь'):
+        fresh();el('input[name=stage][value="'+str(t)+'"]').check();submit('wizard')
+        assert not pg.locator('#cv,#goal').count()
+        fill('roleName',job);fill('org','Мастерская')
+    fast(2,'Швея')
+    fill('termsNote','<img src=x onerror=alert(1)>')
+    el('#knownTime').check();fill('meetWhen',pg.evaluate('plus(1)'));submit('fastStart')
+    assert read()['jobs'][0]['status']=='Встреча назначена'
+    click('job:0');assert not pg.locator('dialog img').count();click('close')
+    fast(3)
+    fill('checkWhen',pg.evaluate('plus(9)'));submit('fastStart')
+    pg.reload();assert 'подождать' in el('.hero').inner_text()
+    click('reply:0');click('result:0:6');submit('outcomeForm')
+    assert read()['jobs'][0]['status']=='Предложение'
+    print('OK · short entry, appointment, interview wait, employer decision and escaping',flush=True)
+    for w in [320,390,1440]:
+        pg.set_viewport_size(dict(width=w,height=850))
+        fast(5);check_width();submit('fastStart');check_width()
+        assert 'набор' in el('#letter').input_value()
+        assert read()['jobs'][0]['status']=='Найдена'
+        submit('sentForm')
+        assert read()['jobs'][0]['status']=='Уточнение' and not read()['jobs'][0].get('applied')
+        click('reply:0');click('result:0:0');fill('comment','Можно прислать резюме');submit('outcomeForm')
+        assert 'Можно прислать' in read()['jobs'][0]['note']
+        check_width()
+    fast(1);fill('checkWhen',pg.evaluate('today()'));submit('fastStart')
+    click('reply:0');click('silent:0');click('write:0')
+    assert el('#letterType').input_value()=='1'
+    fill('replyBy',pg.evaluate('today()'));submit('sentForm')
+    click('reply:0');click('silent:0')
+    assert not pg.locator('dialog [data-a="write:0"]').count()
+    click('result:0:10');submit('outcomeForm')
+    assert read()['jobs'][0]['noReply'] and not read()['jobs'][0].get('refused')
+    pg.reload();assert 'fast:' not in el('.hero button').get_attribute('data-a')
+    print('OK · enquiry, follow-up, silence distinct from rejection, reload',flush=True)
+    sample=dict(ready=True,answers=[2,0,0,0,0],goal='Слесарь',
+                jobs=[dict(name='Слесарь',status='Закрыта',noReply=True,applied=True,archived=True,company='Пример '+str(i)) for i in range(3)])
+    pg.evaluate("v=>localStorage.setItem('career-route-14',JSON.stringify(v))",sample)
+    pg.reload();click('review');fill('changeOne','Показать навык чтения чертежей');submit('reviewForm')
+    pg.reload();assert 'чтения чертежей' in el('.hero').inner_text()
+    click('myStep');click('finishStep')
+    assert el('.hero button').get_attribute('data-a')!='review'
+    fast(2);submit('fastStart');click('result:0:4')
+    fill('comment','Встреча в переговорной');submit('outcomeForm')
+    assert 'в переговорной' in el('.hero').inner_text()
+    click('result:0:5');submit('outcomeForm')
+    assert 'подождать' in el('.hero').inner_text()
+    click('reply:0');click('result:0:9');submit('outcomeForm')
+    assert read()['jobs'][0]['refused'] and read()['jobs'][0]['interviewed']
+    print('OK · no invitation review, agreed time and interview feedback',flush=True)
     old=dict(ready=True,answers=[1,0,0,0,1],goal='Слесарь',jobs=[dict(status='Отклик отправлен',name='Старая запись',note='Опыт',date='2026-10-10')],terms=['швея'])
     pg.evaluate("v=>localStorage.setItem('career-route-14',JSON.stringify(v))",old)
     pg.reload()

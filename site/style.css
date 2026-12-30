@@ -282,3 +282,46 @@ dialog ol{padding-left:20px}
 .over svg,.task>svg{flex:none}
 @media(min-width:681px){.hero.personal img{max-height:100%;object-fit:contain;object-position:bottom right}}
 @media(max-width:680px){.hero.personal img{pointer-events:none}.notebook .task{align-items:flex-start}}
+
+/* Decisions, dates and outcomes */
+.quickLine{display:flex;gap:14px 28px;align-items:center;flex-wrap:wrap;padding:16px 3px;border-bottom:1px solid var(--edge)}
+.quickLine button{padding:5px 0}
+.quickLine+.notebook{margin-top:19px}
+#fastStart h1{margin-top:16px}
+#fastStart p{margin:8px 0 18px}
+#fastStart .alternatives{margin:12px 0 0}
+#fastStart #dateTip{font-size:14px;text-align:left;margin:-9px 0 18px}
+#fastStart #dateTip[hidden]{display:none}
+#fastStart .actions{margin-top:auto}
+#fastStart .actions button{min-height:48px}
+.tileActions{display:flex;gap:6px;flex-direction:column;align-items:center;flex-shrink:0}
+.tileActions button{min-height:40px}
+.countLine{display:flex;align-items:center;justify-content:space-between;padding:11px 1px;border-top:1px solid var(--edge);gap:10px}
+.countLine strong{font-size:21px;color:var(--deep)}
+.markRow{display:flex;flex-wrap:wrap;gap:16px;align-items:end;margin:18px 0 12px}
+.markRow label{margin:0;flex:1;min-width:170px}
+.markRow .primary{min-height:48px}
+#sentForm{background:#e5f3f0;border-color:#c1dfd8}
+#brief{line-height:1.75}
+#reviewForm,#adopt,#outcomeForm label{margin-top:16px}
+.agenda>.text{display:flex;text-align:left}
+#jobForm .notice [type=date]{margin-bottom:5px}
+#dialog .stack>button{text-align:left;justify-content:flex-start}
+@media(min-width:861px){nav button[data-a="go:jobs"]{border-top:1px solid var(--edge);margin-top:9px;padding-top:16px;border-radius:4px 4px 12px 12px}}
+@media(max-width:680px){
+  .quickLine{gap:4px 16px;padding:12px 0}
+  .quickLine button{font-size:14px;min-height:38px;justify-content:start}
+  .tileActions{flex-wrap:wrap;flex-direction:row;gap:8px 14px}
+  .markRow{display:block}
+  .markRow button{width:100%;margin:12px 0}
+  .notebook .box{height:auto}
+  #fastStart .actions{flex-wrap:wrap}
+  #fastStart .actions button{font-size:15px}
+  .stack button{min-height:44px}
+}
+@media print{
+  body:has(#brief) :is(header,main,footer,#toast,#dialog .actions,#dialog button,#dialog>p){display:none}
+  #dialog:has(#brief){display:block;position:static;inset:auto;overflow:visible;margin:0;padding:0;width:100%;box-shadow:none;max-height:none;max-width:none}
+  #dialog::backdrop{background:transparent}
+  #brief{background:white;border:0;padding:0;margin:20px auto;color:black}
+}
