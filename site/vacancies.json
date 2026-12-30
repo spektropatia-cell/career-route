@@ -1,12 +1,12 @@
 {
   "schema": 2,
-  "checked_at": "2026-12-30T07:48:32+00:00",
-  "updated_at": "2026-12-30T07:48:32+00:00",
+  "checked_at": "2026-12-30T08:13:13+00:00",
+  "updated_at": "2026-12-30T08:13:13+00:00",
   "sources": {
     "Снабремсервис": {
       "state": "ok",
       "count": 5,
-      "last_ok": "2026-12-30T07:48:32+00:00",
+      "last_ok": "2026-12-30T08:13:13+00:00",
       "period": null,
       "error": "",
       "duplicates": 0
@@ -14,7 +14,7 @@
     "Аэропорт Норильск": {
       "state": "previous_month",
       "count": 27,
-      "last_ok": "2026-12-30T07:48:32+00:00",
+      "last_ok": "2026-12-30T08:13:13+00:00",
       "period": "2026-11",
       "error": "",
       "duplicates": 0
@@ -38,7 +38,7 @@
       "address": "Норильск",
       "url": "https://iksrs.ru/vacancy#slesar_remont",
       "source": "Снабремсервис",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -48,7 +48,7 @@
       "address": "Норильск",
       "url": "https://iksrs.ru/vacancy#elektrogassvar",
       "source": "Снабремсервис",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -58,7 +58,7 @@
       "address": "Норильск",
       "url": "https://iksrs.ru/vacancy#tokar",
       "source": "Снабремсервис",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -68,7 +68,7 @@
       "address": "Норильск",
       "url": "https://iksrs.ru/vacancy#elektromehanick",
       "source": "Снабремсервис",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -78,7 +78,7 @@
       "address": "Норильск",
       "url": "https://iksrs.ru/vacancy#engeneer_naladka",
       "source": "Снабремсервис",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -92,7 +92,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -106,7 +106,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -120,7 +120,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -134,7 +134,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -148,7 +148,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -162,7 +162,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -176,7 +176,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -190,7 +190,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -204,7 +204,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -218,7 +218,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -232,7 +232,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -246,7 +246,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -260,7 +260,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -274,7 +274,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -288,7 +288,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -302,7 +302,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -316,7 +316,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -330,7 +330,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -344,7 +344,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -358,7 +358,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -372,7 +372,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -386,7 +386,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -400,7 +400,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -414,7 +414,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -428,7 +428,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -442,7 +442,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     },
     {
@@ -456,7 +456,7 @@
       "url": "https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/",
       "document": "https://www.airport-norilsk.ru/upload/vacancies/vakansii_11_2026.xlsx",
       "source": "Аэропорт Норильск",
-      "checked": "2026-12-30T07:48:32+00:00",
+      "checked": "2026-12-30T08:13:13+00:00",
       "cached": false
     }
   ]
