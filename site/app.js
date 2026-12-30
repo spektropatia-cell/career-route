@@ -1,0 +1,681 @@
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const glyphs={
+ route:'M4 20h5a5 5 0 0 0 0-10H7a3 3 0 0 1 0-6h10m-3 3 3-3-3-3M3 18v4',
+ sun:'M5 18h14M3 21h18M6 15a6 6 0 0 1 12 0M12 3v3M4 7l2 2m14-2-2 2M1 14h2m18 0h2',
+ search:'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0Zm-2 5 5 6',
+ book:'M6 3h13v18H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM3 18a3 3 0 0 1 3-3h13M8 7h7m-7 4h4',
+ mail:'M3 5h18v14H3ZM3 6l9 7 9-7',
+ compass:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM16.5 7.5l-3 6-6 3 3-6Z',
+ chart:'M4 4v16h17M8 16v-4m5 4V8m5 8V5',
+ archive:'M3 4h18v4H3Zm2 4v12h14V8m-9 4h4',
+ user:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2',
+ pin:'M12 22S4.5 14 4.5 9a7.5 7.5 0 0 1 15 0c0 5-7.5 13-7.5 13ZM15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
+ lock:'M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
+ check:'m4 12 5 5L20 6', next:'M4 12h16m-7-7 7 7-7 7',back:'M20 12H4m7-7-7 7 7 7',
+ down:'m6 9 6 6 6-6',plus:'M4 12h16M12 4v16',close:'M5 5l14 14M5 19 19 5',
+ out:'M9 5H4v15h15v-5M13 4h7v7m0-7L10 14',
+ calendar:'M3 6h18v15H3ZM7 3v5m10-5v5M3 11h18m-14 5h4',
+ work:'M3 7h18v14H3ZM9 7V3h6v4M3 12q9 4 18 0M12 12v4',
+ chat:'M21 11a9 9 0 0 1-13 8l-5 2 1.5-5A9 9 0 1 1 21 11ZM8 10h8m-8 4h5',
+ edit:'M4 20h5L21 8l-5-5L4 15Zm10-15 5 5',
+ menu:'M3 6h18M3 12h18M3 18h18',
+ save:'M6 3h12v18l-6-4-6 4Z',
+ list:'M10 6h11m-11 6h11m-11 6h11M4 6h1m-1 6h1m-1 6h1'
+};
+function icon(k) {
+  return k?`<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[k]}"/></svg>`:'';
+}
+const btn=(t,a,cl='',k='')=>`<button type="button" class="${cl}" data-a="${esc(a)}">${icon(k)}${esc(t)}</button>`;
+const submit=t=>`<button type="submit" class="primary">${esc(t)}</button>`;
+const link=(t,u,cl='')=>safeURL(u)?`<a class="${cl}" href="${esc(safeURL(u))}" rel="noreferrer noopener" target="_blank">${esc(t)}${icon('out')}</a>`:'';
+const options=(names,n)=>names.map((t,i)=>`<option value="${i}" ${+n===i?'selected':''}>${esc(t)}</option>`).join('');
+const fmt=(d,full=false)=>d&&!isNaN(Date.parse(d))?new Date(d.length===10?d+'T12:00:00':d).toLocaleDateString('ru-RU',{day:'numeric',month:full?'long':'short',year:full||d.slice(0,4)!==today().slice(0,4)?'numeric':undefined}):'';
+const when=d=>d===today()?'Сегодня':d===plus(1)?'Завтра':fmt(d);
+const KEY='career-route-14';
+let s=fresh(), storageOK=true, broken=false;
+try {
+  const saved=localStorage.getItem(KEY);
+  if(saved) {
+    try {s=migrate(JSON.parse(saved));}
+    catch {broken=true;}
+  }
+} catch { storageOK=false; }
+let page='today',role='person',step=0,edit=false,answers=[...s.answers],goal=s.goal,unsure=!goal&&answers[1]===2;
+let selected=0,letterType=0,topic=-1,filter='all',timer,originButton;
+const nav=[
+ ['today','Сегодня','sun'],['jobs','Вакансии','search'],['journal','Журнал','book'],['letters','Письма','mail'],
+ ['guide','Карьерный гид','compass'],['stats','Прогресс','chart'],['archive','Архив','archive']
+];
+const modes=['В Норильске','Удалённо','Вахтой','С переездом','Рассмотрю разные варианты'];
+const stages=['Только начинаю поиск','Уже отправляю отклики','Меня пригласили на встречу','Собеседование уже прошло','Мне предложили работу'];
+const situations=['Ищу первую работу','Сейчас без работы','Меняю профессию','Возвращаюсь после перерыва','Хочу сменить место работы'];
+const cityLabel=()=>s.city==='Норильск'?'Норильск':s.city;
+function save(event) {
+  if(event) s.events=[...s.events,{t:event,date:today()}].slice(-300);
+  if(!broken) try{localStorage.setItem(KEY,JSON.stringify(s));storageOK=true;}catch{storageOK=false;}
+  if($('storage')) $('storage').textContent=storageText();
+  if(!storageOK||broken) $('header').classList.add('warn');
+}
+function storageText(){
+  if(broken) return 'Не удалось прочитать старые данные. Скачайте копию перед сбросом. Новые записи временные.';
+  return storageOK?'Записи видны в этом браузере. Используйте учебные данные.':'Сохранение недоступно. Скачайте копию перед закрытием страницы.';
+}
+function toast(message) {
+  clearTimeout(timer);
+  $('toast').textContent=message;
+  $('toast').className='show';
+  timer=setTimeout(()=>$('toast').className='',4000);
+}
+function modal(title,content) {
+  const d=$('dialog');
+  if(!d.open) originButton=document.activeElement;
+  d.innerHTML=`<div class="row spread"><h2 id="modalName">${esc(title)}</h2><button class="plain" data-a="close" aria-label="Закрыть">${icon('close')}</button></div>${content}`;
+  if(!d.open) d.showModal();
+  d.scrollTop=0;
+}
+function closeModal(){if($('dialog').open) $('dialog').close();}
+$('dialog').addEventListener('close',()=>{if(originButton?.isConnected) originButton.focus({preventScroll:true});});
+function go(to) {
+  closeModal();
+  role='person';
+  page=to;
+  render(true);
+  if(page==='jobs' && s.ready && !edit) enterSearch();
+}
+function render(move=false) {
+  const onboard=role==='person' && (!s.ready||edit);
+  const person=role==='person';
+  const date=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'long'});
+  $('header').innerHTML=`<div class="wrap bar">
+    <button class="brand plain" data-a="home"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#006962"/><path d="M10 29h10a5 5 0 0 0 0-10h-2a4 4 0 0 1 0-8h8" stroke="#fff" stroke-width="3.3" fill="none" stroke-linecap="round"/><circle cx="29" cy="11" r="4.4" fill="#ffb267"/></svg>Карьерный маршрут</button>
+    <div class="row"><span class="place">${icon('pin')}Норильск</span>
+      ${btn(person?(onboard?'Меню':'Профиль'):(role==='coach'?'Консультант':'Руководитель'),'settings','soft',person&&onboard?'menu':'user')}</div></div>
+    ${broken||!storageOK?`<div class="warning">${storageText()}</div>`:''}`;
+  document.body.classList.toggle('start',onboard);
+  $('main').innerHTML=onboard?wizard():!person?staff():`<div class="wrap layout">
+    <nav id="nav" aria-label="Разделы">${nav.map(([key,t,k])=>`<button data-a="go:${key}" ${key===page?'aria-current="page"':''}>${icon(k)}${t}${key==='journal'&&queue(s).length?`<small>${queue(s).length}</small>`:''}</button>`).join('')}
+    <button class="moreMenu" data-a="sections">${icon('menu')}Ещё</button>
+    <div class="support">${btn('Вопрос консультанту','ask','text','chat')}</div></nav>
+    <div class="content">
+    <div class="row spread title"><h1>${nav.find(x=>x[0]===page)[1]}</h1>
+     ${page==='today'?`<span class="day">${esc(date)}</span>`:page==='journal'?btn('Добавить вакансию','add','primary','plus'):''}</div>
+    ${{today:home,jobs:searchPanel,journal,archive:archivePanel,letters,guide,stats:progress}[page]()}</div></div>`;
+  $('footer').innerHTML=`<div class="wrap foot"><span>${icon('lock')}<span id="storage">${storageText()}</span></span><span>Пилотная версия 2.1 · Независимый проект</span>${btn('О сервисе и данных','about','text')}</div>`;
+  document.title=(onboard?'Знакомство':person?nav.find(x=>x[0]===page)[1]:'Демонстрация')+' — Карьерный маршрут';
+  if(move) {
+    $('main').focus({preventScroll:true});
+    window.scrollTo(0,0);
+    const current=document.querySelector('[aria-current]');
+    if(current && innerWidth<861 && innerWidth>680) $('nav').scrollLeft=current.offsetLeft-30;
+  }
+}
+function wizard() {
+  const question=['На каком вы этапе?','Какую работу вы ищете?','Что у вас уже есть?'][step];
+  const intro=['Поможем выбрать вакансии, подготовить отклик и вовремя проверить ответ работодателя.',
+    'Вакансии можно искать по разным названиям должности. Если пока не знаете, кем работать, начнём с ваших навыков.',
+    'По вашим ответам составим план. Его можно изменить в любой момент, сохранив записи в журнале.'][step];
+  return `<section class="wrap intro">
+  <div class="landscape"><div class="pitch"><h2>Ваш план<br>поиска работы</h2><p>${intro}</p></div><img src="north.svg" alt=""></div>
+  <form id="wizard" class="questions">
+    <div class="row spread"><strong>${edit?'Мой профиль':'Знакомство'}</strong><span>Шаг ${step+1} из 3</span></div>
+    <div class="meter" aria-hidden="true">${[0,1,2].map(n=>`<i class="${n<=step?'on':''}"></i>`).join('')}</div>
+    <h1>${question}</h1>
+    ${step===0?`<fieldset aria-label="Этап поиска">${stages.map((t,i)=>`<label class="choice"><input type="radio" name="stage" value="${i}" ${answers[4]===i?'checked':''} required>${t}</label>`).join('')}</fieldset>`:
+     step===1?`<label>Профессия или должность<input id="goal" value="${esc(goal)}" maxlength="100" placeholder="Например, слесарь" list="prof" ${unsure?'disabled':''} required></label>
+     <datalist id="prof">${professions.map(p=>`<option value="${esc(p.name)}"></option>`).join('')}</datalist>
+     <label class="tick"><input id="unsure" type="checkbox" ${unsure?'checked':''}>Пока не знаю, кем хочу работать</label>
+     <label>Где хотите работать?<select id="format">${options(modes,answers[3]??0)}</select></label>
+     <p class="hint">Внутри сервиса есть вакансии в Норильске. Для других городов и удалённой работы предложим поиск на площадках.</p>`:
+     `<label>Ваша ситуация<select id="situation" required><option value="">Выберите вариант</option>${options(situations,answers[0]??-1)}</select></label>
+     <label>Резюме<select id="cv" required><option value="">Выберите вариант</option>${options(['Готово к отправке','Нужно обновить','Пока нет резюме'],answers[2]??-1)}</select></label>
+     <p class="hint">После этого шага откроется раздел «Сегодня» с первым заданием.</p>`}
+    <div class="actions">${step?btn('Назад','prev','plain','back'):''}<button class="primary" type="submit">${step===2?'Открыть мой план':'Продолжить'}${icon('next')}</button></div>
+    <small>Для знакомства не нужны имя и телефон. <button class="text" type="button" data-a="skip">${edit?'Отменить изменения':'Сразу к вакансиям'}</button></small>
+  </form></section>`;
+}
+function rememberStep(){
+  if(step===0 && document.querySelector('input[name=stage]:checked')) answers[4]=+$('wizard').elements.stage.value;
+  if(step===1) {goal=$('goal').value.trim();unsure=$('unsure').checked;answers[1]=unsure?2:0;answers[3]=+$('format').value;}
+  if(step===2) {
+    if($('situation').value!=='') answers[0]=+$('situation').value;
+    if($('cv').value!=='') answers[2]=+$('cv').value;
+  }
+}
+function nextStep() {
+  rememberStep();
+  if(step===1&&!unsure&&!goal) return invalid('goal','Укажите профессию или отметьте, что пока выбираете.');
+  if(step<2) {step++;render(true);return;}
+  if(s.answers[2]!==answers[2]) s.done.resume=answers[2]===0;
+  if(norm(s.goal)!==norm(goal)||unsure) {s.terms=[];s.goal=unsure?'':goal;}
+  s.format=answers[3];s.answers=answers;s.ready=true;edit=false;s.paused=false;
+  s.city=s.format===1?'Удалённо':s.format===3&&s.city!=='Удалённо'?s.city:'Норильск';
+  resetSearch();
+  save('Составлен план поиска');go('today');
+}
+function settings(){
+  modal('Меню',`<div class="stack">
+    ${role!=='person'?btn('Вернуться к плану','home','','user'):''}
+    ${s.ready?btn('Изменить ответы','profile','','edit')+btn(s.paused?'Возобновить поиск':'Приостановить поиск','pause')+btn(s.employed?'Снова ищу работу':'Я вышел на работу','employment'):''}
+    ${btn('Данные и резервная копия','about','','lock')}
+    <h3>Демонстрация для центра занятости</h3><p class="hint">Эти режимы открывают те же записи на этом устройстве. Авторизации нет.</p>
+    ${btn('Консультант','role:coach')+btn('Руководитель','role:lead')}
+  </div>`);
+}
+function about() {
+  modal('О сервисе и данных',`<p>Это независимая демонстрация для Норильска. Она не связана с учётной системой центра занятости.</p>
+    <p>Профиль, журнал и письма доступны всем, кто пользуется этим браузером на устройстве. Вводите только учебные данные. На общем компьютере удалите их после работы.</p>
+    <p>Уведомления видны в разделе «Сегодня», когда вы открываете сервис. Письма и отклики отправляете вы. По внешней ссылке площадка получит параметры поиска.</p>
+    <div class="actions">${btn('Скачать копию','export','primary')+btn('Загрузить копию','import')}</div>
+    <input id="backup" type="file" accept=".json" hidden><p id="fileError" role="alert"></p>
+    ${btn('Удалить данные этого сервиса','reset','text danger')}`);
+}
+function ask() {
+  modal('Вопрос консультанту',`<p>Сформулируйте вопрос, чтобы показать его на встрече. Он останется только в этом браузере. Запись на приём через сервис не ведётся.</p>
+  <form id="ask"><label>Что вызывает трудности?<textarea id="question" required maxlength="1000" placeholder="Например, как рассказать об опыте после перерыва?">${esc(s.question)}</textarea></label>${submit('Сохранить вопрос')}</form>`);
+}
+
+function task(){
+  if(s.paused) return ['Поиск на паузе','Все записи и даты сохранены. Когда будете готовы, продолжите с того же места.','Продолжить поиск','pause'];
+  if(s.employed) return ['План первой недели',plans['На работе'][2],'Перейти к адаптации','topic:6'];
+  const first=queue(s)[0];
+  if(first && first.j.date<=today()) {
+    const {j,i}=first;
+    return [plans[j.status][0],j.name+(j.company?' · '+j.company:'')+'. '+plans[j.status][2],'Открыть запись','job:'+i];
+  }
+  if(!s.jobs.length && s.answers[4]>0) return [
+    ['','Сохраните отправленный отклик','Уточните время встречи','Запишите итог собеседования','Проверьте условия предложения'][s.answers[4]],
+    'Добавьте должность и работодателя, чтобы назначить следующий шаг. Ссылка не обязательна.','Добавить в журнал','add:stage'];
+  if(!s.goal) return ['Выберите направление','Посмотрите, какие профессии связаны с тем, что вам нравится делать. Выберите одну для первого поиска.','Подобрать профессию','topic:0'];
+  if(s.answers[2]>0&&!s.done.resume) return ['Подготовьте резюме','Для должности «'+s.goal+'» пригодится короткий пример вашей работы. Его можно использовать и в письме.','Записать пример','topic:1'];
+  if(first && ['Приглашение','Встреча назначена','Собеседование','Предложение','Принято'].includes(first.j.status))
+    return [plans[first.j.status][0],first.j.name+' · '+fmt(first.j.date)+'. '+plans[first.j.status][2],'Открыть запись','job:'+first.i];
+  return [s.jobs.length?'Продолжайте поиск':'Найдите подходящую вакансию',
+    (first?'Следующее дело в журнале — '+fmt(first.j.date)+'. ':'')+'Посмотрите предложения по запросу «'+s.goal+'». Добавьте подходящую вакансию в журнал.',
+    'Посмотреть вакансии','go:jobs'];
+}
+function home() {
+  const [title,desc,cta,action]=task(), [a,b,t]=recommend(s),list=queue(s),todayList=list.filter(x=>x.j.date<=today());
+  return `<section class="hero"><img src="north.svg" alt=""><div>
+    <div class="over">${icon('route')}${s.paused?'Мой маршрут':todayList.length&&!s.employed?'На сегодня':'Следующий шаг'}</div>
+    <h2>${esc(title)}</h2><p>${esc(desc)}</p>${btn(cta,action,'primary')}</div></section>
+    <div class="row spread goal"><span>${icon('work')}${esc(s.goal||'Профессия пока не выбрана')} · ${esc(s.format===3&&norm(s.city)!=='норильск'?s.city:modes[s.format]||s.city)}</span>${btn('Изменить','profile','text','edit')}</div>
+    <div class="columns"><section class="box agenda"><div class="row spread"><h2>Ближайшие дела</h2>${btn('Журнал','go:journal','text','book')}</div>
+    ${s.paused||s.employed?'<p>Напоминания приостановлены. Все даты доступны в журнале.</p>':
+     list.length?list.slice(0,4).map(({j,i})=>`<button class="task plain" data-a="job:${i}"><strong class="${j.date<today()?'late':''}">${when(j.date)}</strong><span>${esc(plans[j.status][0])}<small>${esc(j.name)}${j.company?' · '+esc(j.company):''}</small></span>${icon('next')}</button>`).join(''):
+     `<p>Здесь появятся даты откликов и встреч. Сохраните вакансию или добавьте ту, по которой уже общались с работодателем.</p>${action!=='go:jobs'?btn('Найти вакансии','go:jobs','soft','search'):''} ${btn('Уже есть вакансия','add','text','plus')}`}
+    </section>
+    <aside class="box advice"><div class="over">${icon('compass')}Карьерный гид</div><h3>${a}</h3><p>${b}</p>${btn('Открыть подсказку','topic:'+t,'text','next')}</aside></div>
+    ${s.advice||s.help?`<section class="box"><h2>К консультации</h2><p>${s.help?'Ваш вопрос сохранён на устройстве. '+esc(s.question):''}</p>${s.advice?`<h3>Совет консультанта</h3><p class="pre">${esc(s.advice)}</p>`:''}${btn('Записать вопрос','ask')}</section>`:''}`;
+}
+const searchState=()=>({q:s.goal,terms:[...s.terms],city:s.city,min:s.salary||'',dirty:false,all:false});
+let draft=searchState(), catalog=null,controller,request=0,results=[],loading=false,error='',limit=8;
+function stopSearch(){
+  request++;
+  controller?.abort();
+  loading=false;
+  results=[];limit=8;
+}
+function resetSearch(){stopSearch();draft=searchState();}
+function searchPanel(){
+  return `<form id="searchForm" class="box">
+  <div class="searchline">
+    <label>Должность<input type="search" id="query" placeholder="Например, слесарь" value="${esc(draft.q)}" maxlength="100" autocomplete="off"></label>
+    <label>Город или формат<input list="cities" id="city" value="${esc(draft.city)}" maxlength="60" required></label>
+    <datalist id="cities"><option>Норильск</option><option>Удалённо</option><option>Санкт-Петербург</option><option>Москва</option></datalist>
+    <label>Зарплата от, ₽<input id="min" type="number" min="0" max="10000000" value="${esc(draft.min)}" placeholder="Любая"></label>
+    <button class="primary" type="submit">${icon('search')}Найти</button>
+  </div>
+  <div id="variants">${suggestions()}</div>
+  <div class="row spread"><small>Ищем по целым словам в названии. Если указать сумму, покажем только вакансии с известной зарплатой от этой суммы.</small>
+  ${btn('Все вакансии Норильска','all','text')}</div></form>
+  <div id="results" aria-live="polite"></div>`;
+}
+function suggestions(){
+  if(!draft.q.trim()) return '';
+  const variants=[draft.q.trim(),...candidates(draft.q,(catalog?.items||[]).filter(x=>x&&ageClass(x)!=='expired'))];
+  const chosen=draft.terms.length?draft.terms:[draft.q.trim()];
+  for(const name of chosen) if(!variants.some(t=>norm(t)===norm(name))) variants.push(name);
+  return `<details id="expand" ${draft.dirty||chosen.length>1?'open':''}><summary>Уточнить названия должностей</summary><p class="hint">Можно выбрать несколько должностей. Если нужна конкретная специальность, снимите галочку с общего названия.</p><div class="pills">${variants.map(t=>`<label class="pill"><input type="checkbox" name="term" value="${esc(t)}" ${chosen.some(x=>norm(x)===norm(t))?'checked':''}>${esc(t)}</label>`).join('')}</div></details>`;
+}
+function invalidate(target) {
+  stopSearch();
+  draft.dirty=true;draft.all=false;
+  draft.q=$('query').value;draft.min=$('min').value;draft.city=$('city').value;
+  if(target==='query') {
+    draft.terms=draft.q.trim()?[draft.q.trim()]:[];
+    $('variants').innerHTML=suggestions();
+  }
+  draft.terms=Array.from(document.querySelectorAll('input[name=term]:checked'),x=>x.value);
+  $('results').innerHTML='<p class="box">Параметры изменились. Нажмите «Найти», чтобы обновить результаты.</p>';
+}
+function enterSearch(){
+  if(draft.dirty) {$('results').innerHTML='<p class="box">Нажмите «Найти», чтобы применить изменения.</p>';return;}
+  if(!draft.q.trim()) draft.all=true;
+  if(!draft.terms.length && draft.q.trim()) draft.terms=[draft.q.trim()];
+  loadJobs();
+}
+function runSearch(all=false) {
+  if(all) {
+    draft={q:'',min:'',city:'Норильск',terms:[],dirty:false,all:true};
+    render();
+  } else {
+    const q=$('query').value.trim(), city=$('city').value.trim();
+    if(!city) return invalid('city','Введите город или выберите «Удалённо».');
+    const terms=Array.from(document.querySelectorAll('input[name=term]:checked'),x=>x.value);
+    if(q&&!tokens(q).length) return invalid('query','Введите название должности.');
+    if(q&&!terms.length) { $('expand').open=true;return invalid('query','Отметьте хотя бы одно название ниже.'); }
+    if(!q&&norm(city)!=='норильск') return invalid('query','Для поиска на других площадках укажите должность.');
+    draft={q,city,terms,min:$('min').value,dirty:false,all:!q};
+    if(q) {
+      s.goal=q;s.terms=terms;s.salary=draft.min;s.city=city;
+      s.format=norm(city)==='удаленно'?1:norm(city)!=='норильск'?3:[1,3].includes(s.format)?0:s.format;
+      s.answers[3]=s.format;
+      save();
+    }
+  }
+  loadJobs();
+}
+async function loadJobs() {
+  stopSearch();
+  const id=request;
+  error='';catalog=null;loading=true;
+  if($('expand')) $('expand').open=draft.terms.length>1;
+  showResults();
+  if(norm(draft.city)!=='норильск') {loading=false;showResults();return;}
+  controller=new AbortController();
+  const time=setTimeout(()=>controller.abort(),12000);
+  try {
+    let data;
+    if(location.protocol==='file:' && window.localCatalog) data=window.localCatalog;
+    else {
+      const r=await fetch('./vacancies.json',{cache:'no-store',signal:controller.signal});
+      if(!r.ok) throw Error();
+      data=await r.json();
+    }
+    if(id!==request) return;
+    if(!Array.isArray(data?.items) || data.items.some(x=>!x||typeof x.name!=='string')) throw Error();
+    catalog=data;
+    results=search(data.items.filter(x=>x&&ageClass(x)!=='expired'),draft.terms,draft.min,draft.city);
+    results.sort((a,b)=>Number(ageClass(a)==='check')-Number(ageClass(b)==='check')||
+      Number(norm(b.name)===norm(draft.q))-Number(norm(a.name)===norm(draft.q)));
+  } catch {
+    if(id===request) error='Не удалось открыть список работодателей. Проверьте соединение или перейдите к поиску на площадках ниже.';
+  } finally {
+    clearTimeout(time);
+    if(id===request) {
+      loading=false;
+      if(page==='jobs'&&$('variants')) $('variants').innerHTML=suggestions();
+      showResults();
+    }
+  }
+}
+function resultCard(j,i) {
+  const existing=s.jobs.findIndex(x=>x.id===j.id);
+  const old=ageClass(j)==='check';
+  const date=j.period?new Date(j.period+'-10').toLocaleDateString('ru-RU',{year:'numeric',month:'long'}):'';
+  return `<article class="result"><div><h3>${esc(j.name)}</h3>
+    <p>${esc(j.company)} · ${esc(j.address)}${j.unit?'<br>'+esc(j.unit):''}</p>
+    <small>${esc(j.salary||'Зарплата не указана')} · ${date?'Список за '+date+', строка '+esc(j.row):'Страницу проверили '+fmt(j.checked)}</small>
+    ${old?'<small class="late">Набор может быть завершён.</small>':''}
+    <div class="row">${link(j.document?'Сайт работодателя':'Открыть вакансию',j.url)}${link('Список в Excel',j.document)}</div></div>
+    ${existing<0?btn('В журнал','pick:'+i,'soft','save'):btn(active(s.jobs[existing])?'В журнале':'В архиве','job:'+existing,'text','check')}</article>`;
+}
+function showResults() {
+  if(page!=='jobs'||!$('results')) return;
+  if(loading) {$('results').innerHTML='<div class="box">Проверяем список работодателей…</div>';return;}
+  const local=norm(draft.city)==='норильск', rows=catalog?.items||[];
+  const eligible=rows.filter(x=>x&&ageClass(x)!=='expired');
+  const unknown=Number(draft.min)>0 && search(eligible,draft.terms).some(x=>!x.min);
+  const recent=results.filter(x=>ageClass(x)==='recent').length;
+  const failed=Object.values(catalog?.sources||{}).some(v=>['unavailable','cached'].includes(v.state));
+  const msg=!local?'Этот каталог охватывает Норильск. Используйте подборки ниже и проверьте регион на площадке.':
+    error||(!rows.length?'Сейчас нам не удалось получить списки работодателей. Попробуйте поиск на площадках ниже.':
+      !eligible.length?'Список давно не обновлялся. Мы скрыли старые записи. Проверьте вакансии на сайтах работодателей.':
+      !results.length?'В доступных списках нет совпадений. Попробуйте другое название или посмотрите предложения на площадках ниже.':'');
+  $('results').innerHTML=`<section class="box listing"><div class="row spread"><h2>${draft.all?'Все должности':'Поиск по названию'}${results.length?' · '+results.length:''}</h2>
+  ${local?btn('Проверить список','refresh','text'):''}</div>
+  ${draft.terms.length?`<p class="hint">${esc(draft.terms.join(' / '))} · ${esc(draft.city)}</p>`:''}
+  ${failed?'<p class="hint">Не все источники ответили. Показываем доступные данные.</p>':''}
+  ${error||msg?`<p>${esc(msg)}</p>`:''}
+  ${unknown?`<p>Часть работодателей не указала минимальную зарплату. ${btn('Показать без ограничения','noMin','text')}</p>`:''}
+  ${results.slice(0,limit).map((j,i)=>(i===recent?'<div class="notice"><strong>Нужно уточнить актуальность</strong><br>Эти записи из прошлой подборки. На сайте работодателя проверьте, продолжается ли набор.</div>':'')+resultCard(j,i)).join('')}
+  ${results.length>limit?btn('Показать ещё','more','soft'):''}
+  ${local&&rows.length?`<details><summary>Откуда данные и когда их проверяли</summary><p>Автоматическая проверка запланирована четыре раза в сутки. Дата проверки показывает, когда удалось прочитать страницу. Работодатель может закрыть вакансию раньше.</p>
+    ${Object.entries(catalog.sources||{}).filter(([,v])=>v?.state&&v.state!=='external').map(([n,v])=>`<p>${esc(n)} — ${{ok:'список получен',previous_month:'список за прошлый месяц',cached:'последняя копия',unavailable:'нет ответа',expired:'старый список скрыт'}[v.state]||'нет данных'}${v.last_ok?' · '+esc(new Date(v.last_ok).toLocaleString('ru-RU')):''}</p>`).join('')}</details>`:''}
+  </section>${external()}`;
+}
+function external(){
+  if(!draft.terms.length) return `<div class="box"><h2>Ищете другую должность?</h2><p>Укажите профессию выше, чтобы открыть подборки на других площадках.</p>${btn('Указать должность','focus','soft')}</div>`;
+  const terms=draft.terms,city=norm(draft.city),remote=city==='удаленно',local=city==='норильск';
+  const area={'норильск':'246','санкт-петербург':'2','москва':'1','красноярск':'54'}[city];
+  const q=terms.map(t=>'"'+t.replace(/"/g,'')+'"').join(' OR ');
+  const p=new URLSearchParams({text:q,search_field:'name'});
+  if(area) p.set('area',area);
+  if(remote) p.set('work_format','REMOTE');
+  if(s.format===2) p.set('schedule','flyInFlyOut');
+  if(draft.min) p.set('salary',draft.min);
+  const group=norm(terms.join(' '));
+  const cards=[
+   ['hh.ru','https://'+(local?'norilsk.':'')+'hh.ru/search/vacancy?'+p,area||remote?'Выбранные должности. Проверьте фильтры.':'Выберите нужный город на сайте.'],
+   ['Работа.ру','https://'+(local?'norilsk.':'')+'rabota.ru/vacancy/'+encodeURIComponent(terms[0])+'/',terms[0]+(local?' · Норильск':' · уточните регион')],
+   ['SuperJob',local?'https://norilsk.superjob.ru/vacancy/search/?keywords='+encodeURIComponent(terms[0]):'https://www.superjob.ru/vacancy/search/?keywords='+encodeURIComponent(terms[0]),terms[0]+' · возможна проверка при входе'],
+   ['Finder','https://finder.work/','Введите название и проверьте формат работы.']
+  ];
+  const tech=/разработ|дизайн|програм|аналит|поддержк|тестиров/;
+  if(tech.test(group)) cards.push(['Хабр Карьера','https://career.habr.com/vacancies?q='+encodeURIComponent(terms[0]),'Цифровые профессии']);
+  const employers=[];
+  if(local) {
+    employers.push(['Норникель','https://career.nornickel.ru/vacancies/norilsk/','Список по Норильску']);
+    if(/авиа|водител|диспетч|кладов|слесар|элект|аэропорт|инженер|грузчик/.test(group))
+      employers.push(['Аэропорт Норильск','https://www.airport-norilsk.ru/vacansies/otkrytye-vakansii/','Список и порядок обращения']);
+    if(/слесар|сварщик|токарь|электромехан|инженер/.test(group))
+      employers.push(['Снабремсервис','https://iksrs.ru/vacancy#norilsk','Раздел «Норильск»']);
+    if(/кадр|бухгалтер|эконом|юрис|управлен|делопроизвод/.test(group))
+      employers.push(['Администрация города','https://www.xn--h1aecgfmj1g.xn--p1ai/power/personnel-policy/municipal_service_1.php','Проверьте ограничения на приём']);
+  }
+  if(tech.test(group)||remote||/кадр|бухгалтер|эконом|оператор/.test(group)) employers.push(['Яндекс','https://yandex.ru/jobs/','Специалисты и поддержка'],['Т-Банк','https://www.tbank.ru/career/','Офис и удалённая работа']);
+  if(/водител|курьер|склад|кладов|логист|разработ/.test(group)) employers.push(['Ozon','https://career.ozon.ru/','Логистика и технологии']);
+  const links=xs=>`<div class="links">${xs.map(([n,u,d])=>`<div>${link(n,u)}<small>${esc(d)}</small></div>`).join('')}</div>`;
+  return `<section class="box"><h2>Поиск на площадках</h2><p>Вы ищете «${esc(terms.join(', '))}». Сайты откроются в новой вкладке. Условия и количество вакансий могут отличаться.</p>
+    ${links(cards)}${employers.length?`<h3>У работодателей</h3><p>Здесь общие списки. Наличие вашей должности нужно проверить.</p>${links(employers)}`:''}
+    <div class="row spread"><p>Нашли вакансию на другом сайте?</p>${btn('Добавить в журнал','add','soft','plus')}</div></section>`;
+}
+
+function tile(j,i){
+  return `<article class="result"><div><small>${esc(labelFor(j.status))}</small><h3>${esc(j.name)}</h3>
+    ${j.company?`<p>${esc(j.company)}</p>`:''}
+    ${active(j)&&j.date?`<p class="${j.date<today()?'late':''}">${when(j.date)} · ${plans[j.status][0]}</p>`:''}</div>
+    ${btn('Открыть запись','job:'+i,'soft')}</article>`;
+}
+function journal(){
+  const rows=s.jobs.map((j,i)=>({j,i})).filter(({j})=>active(j)).sort((a,b)=>a.j.date.localeCompare(b.j.date));
+  const visible=rows.filter(({j})=>filter==='all'||(filter==='due'?j.date&&j.date<=today():j.status===filter));
+  return `<section class="box"><p>Здесь собраны ваши вакансии и договорённости. После общения с работодателем откройте запись и выберите, что произошло.</p>
+    ${rows.length?`<div class="row">${[['all','Все'],['due','Пора сделать'],['Найдена','Сохранены'],['Отклик отправлен','Жду ответа']].map(([key,t])=>btn(t,'filter:'+key,filter===key?'primary':'soft')).join('')}</div>
+    ${visible.map(({j,i})=>tile(j,i)).join('')||'<p>Таких записей пока нет.</p>'}`:
+    `<h2>Пока нет активных записей</h2><p>Найдите вакансию и нажмите «В журнал». Должность, работодатель и ссылка сохранятся автоматически.</p>${btn('Найти вакансии','go:jobs','primary','search')} ${btn('Открыть архив','go:archive','text')}`}</section>`;
+}
+function archivePanel(){
+  return `<section class="box"><p>Здесь остаются отказы и завершённые отклики. Можно посмотреть историю или вернуть вакансию в работу.</p>
+    ${s.jobs.map((j,i)=>active(j)?'':tile(j,i)).join('')||'<h2>Архив пока пуст</h2>'+btn('Перейти в журнал','go:journal','soft')}</section>`;
+}
+const statusForStage=['Найдена','Отклик отправлен','Приглашение','Собеседование','Предложение'];
+function openJob(i,stage=false){
+  const j=s.jobs[i], st=j?.status||(stage?statusForStage[s.answers[4]]:'Найдена');
+  const inactive=j&&!active(j);
+  const title=j?j.name:'Добавить вакансию';
+  const date=j?.date??due(st);
+  modal(title,`${j?`<p>${esc(j.company)}${j.unit?' · '+esc(j.unit):''}</p>
+    <div class="row">${link('Открыть объявление',j.url)}${link('Excel, строка '+j.row,j.document)}</div>`:''}
+    ${inactive?`<p>В архиве · ${esc(labelFor(j.status))}</p><p class="pre">${esc(j.note)}</p><div class="actions">${btn('Вернуть в журнал','restore:'+i,'primary')}${btn('Подготовить письмо','write:'+i)}</div>`:
+    `<form id="jobForm" data-index="${i}">
+      ${!j?`<label>Должность<input id="name" required maxlength="200" value="${esc(stage?s.goal:'')}" placeholder="Например, бухгалтер"></label>`:''}
+      <label>Работодатель<input id="company" value="${esc(j?.company)}" maxlength="200" placeholder="Можно указать позже"></label>
+      ${!j?.url?`<label>Ссылка на объявление, если есть<input type="url" id="url" placeholder="https://…" maxlength="1600"></label>`:''}
+      <label>Что произошло?<select id="status">${options(labels,statuses.indexOf(st))}</select></label>
+      <div id="follow">${follow(st,date)}</div>
+      <details class="prep"><summary>Подходит ли мне эта вакансия?</summary>
+        <p>Проверьте обязательные требования, график и дорогу. Если чего-то не хватает в объявлении, запишите вопрос работодателю.</p>
+        <label>Что нужно уметь<textarea rows="2" maxlength="800" id="requirement" placeholder="Например, читать технические чертежи">${esc(j?.requirement)}</textarea></label>
+        <label>Чем я могу это подтвердить<textarea rows="2" maxlength="1500" id="example" placeholder="На практике собирал узлы по чертежам и проверял размеры деталей.">${esc(j?.example)}</textarea></label>
+        <small>Этот пример появится в новом письме по этой вакансии. Чтобы обновить старый черновик, нажмите «Собрать заново» в разделе «Письма».</small>
+      </details>
+      <label>Заметки<textarea id="notes" rows="2" placeholder="Например, время встречи или вопрос об оплате" maxlength="3000">${esc(j?.note)}</textarea></label>
+      <div class="actions">${submit('Сохранить в журнале')}${j?btn('Сохранить и написать письмо','saveWrite','','mail'):''}</div></form>`}
+    ${j?`<details><summary>История действий</summary>${(j.history||[]).slice().reverse().map(h=>`<p>${fmt(h.date)} · ${esc(labelFor(h.status))}${h.next?' · следующее дело '+fmt(h.next):''}</p>`).join('')||'<p>Нет записей</p>'}</details>
+      ${!inactive?btn('Перенести в архив','archive:'+i,'text'):''}`:''}`);
+}
+function follow(st,date){
+  const [name,n,hint]=plans[st];
+  return `<section class="notice"><strong>${name}</strong><p>${hint}</p>
+    ${n===null?'':`<label>${st==='Встреча назначена'?'Дата встречи':st==='Принято'?'Дата выхода':'Когда вернуться к вакансии'}<input type="date" id="due" required value="${esc(date)}"></label>
+      <small id="dateText">${dateText(date)}</small>
+      <div class="row">${[0,1,3,7].map((n,i)=>btn(['Сегодня','Завтра','Через 3 дня','Через неделю'][i],'date:'+n,'text')).join('')}</div>`}</section>`;
+}
+function dateText(date) {
+  return date?(date<today()?'Дата прошла. Дело появится в плане сразу.':fmt(date,true)+' дело появится в разделе «Сегодня».')+' Проверьте план сами, уведомлений на телефон нет.':'Выберите дату, чтобы добавить дело в план.';
+}
+function invalid(id,msg) {
+  const el=$(id);el.setCustomValidity(msg);el.reportValidity();el.setCustomValidity('');
+}
+function saveJob(andWrite=false) {
+  if(!$('jobForm').reportValidity()) return;
+  let i=+$('jobForm').dataset.index;
+  const st=statuses[+$('status').value],date=$('due')?.value||'';
+  const url=$('url')?.value.trim();
+  if(url&&!safeURL(url)) return invalid('url','Укажите ссылку, начинающуюся с https:// или http://.');
+  const company=$('company').value.trim(),name=$('name')?.value.trim();
+  if(i<0) {
+    if(!name) return invalid('name','Укажите должность.');
+    if(url&&s.jobs.some(j=>j.url===safeURL(url)&&norm(name)===norm(j.name))) return invalid('url','Эта вакансия уже есть в журнале или архиве.');
+    i=s.jobs.push({name,id:'user:'+Date.now(),drafts:{}})-1;
+  }
+  const j=s.jobs[i];
+  if(url) j.url=safeURL(url);
+  j.company=company;j.note=$('notes').value;
+  j.requirement=$('requirement').value.trim();j.example=$('example').value.trim();
+  change(j,st,date);
+  if(st==='На работе') {s.employed=true;s.paused=false;}
+  save('Журнал · '+labelFor(st));
+  filter='all';
+  if(andWrite) return openLetter(i);
+  go(st==='На работе'?'today':j.archived?'archive':'journal');
+  toast(date?'В плане на '+fmt(date)+' — '+plans[st][0].toLowerCase()+'.':j.archived?'Запись в архиве':'Результат сохранён');
+}
+function pick(i) {
+  const x=results[i];
+  if(!x||s.jobs.some(j=>j.id===x.id)) return;
+  const j={...x,note:'',drafts:{}};
+  change(j,'Найдена',today());
+  const idx=s.jobs.push(j)-1;
+  filter='all';save('Вакансия добавлена в журнал');
+  showResults();
+  modal('Вакансия в журнале',`<h3>${esc(j.name)}</h3><p>${esc(j.company)}</p>
+    <ol><li>Проверьте условия и требования у работодателя.</li><li>Подготовьте письмо и отправьте отклик самостоятельно.</li><li>В журнале выберите «Отклик отправлен». Сервис предложит проверить ответ через неделю.</li></ol>
+    <div class="actions">${link('Открыть у работодателя',j.url,'primary')+btn('Написать письмо','write:'+idx)+btn('Открыть запись','job:'+idx,'text')}</div>`);
+}
+const letterNames=['Сопроводительное письмо','Напомнить об отклике','После собеседования','Уточнить причину отказа','Согласовать встречу','Уточнить условия'];
+function typeFor(st){return [0,1,1,4,4,2,5,5,5,3,3][statuses.indexOf(st)]??0;}
+function openLetter(i){
+  selected=i;letterType=typeFor(s.jobs[i].status);go('letters');
+}
+function template(j,type){
+  const name='«'+j.name+'»';
+  const proof=(j.example||s.skills20||'').trim();
+  return 'Здравствуйте!\n\n'+[
+    'Меня заинтересовала вакансия '+name+'. '+(proof?proof:'Хочу подробнее узнать о задачах на этой должности.')+'\n\nМогу рассказать о своём опыте на встрече. Подскажите, когда вам удобно поговорить?',
+    'Пишу по поводу моего отклика на вакансию '+name+'. Подскажите, пожалуйста, продолжается ли подбор и удалось ли посмотреть моё резюме?',
+    'Спасибо за встречу по вакансии '+name+'. Подскажите, пожалуйста, когда можно ожидать решения и нужны ли дополнительные сведения?',
+    'Спасибо за ответ по вакансии '+name+'. Если есть возможность, подскажите, какого опыта или навыка мне не хватило. Это поможет мне подготовиться к следующим встречам.',
+    'Спасибо за приглашение на собеседование по вакансии '+name+'. Подскажите, пожалуйста, в какое время и в каком формате пройдёт встреча. Что стоит подготовить?',
+    'Спасибо за предложение по вакансии '+name+'. Хочу уточнить сумму на руки, график и предполагаемую дату выхода. До какого числа нужно дать ответ?'
+  ][type];
+}
+function letters(){
+  const j=s.jobs[selected];
+  if(!j) return `<section class="box"><h2>Для какой вакансии нужно письмо?</h2><p>Сначала сохраните вакансию в журнале. Её название появится в письме автоматически.</p>${btn('Найти вакансии','go:jobs','primary')} ${btn('Добавить свою','add')}</section>`;
+  return `<section class="box"><div class="fields">
+    <label>Вакансия<select id="letterJob">${options(s.jobs.map(x=>x.name+(x.company?' · '+x.company:'')),selected)}</select></label>
+    <label>Задача<select id="letterType">${options(letterNames,letterType)}</select></label></div>
+    <label>Текст письма<textarea id="letter" rows="9" maxlength="7000">${esc(j.drafts[letterType]??template(j,letterType))}</textarea></label>
+    <small>Черновик сохраняется в браузере. Проверьте текст, скопируйте и отправьте его сами.</small>
+    ${letterType===0?'<p>Добавьте одно предложение о том, как вы решали похожую задачу.</p>':''}
+    <div class="actions">${btn('Скопировать письмо','copy','primary','mail')+btn('Собрать заново','rebuild','text')+link('Перейти к работодателю',j.url)}</div>
+    <p id="copyResult" role="status"></p></section>
+    <section class="box"><h3>После отправки</h3><p>Откройте запись и отметьте результат. Статус изменится только после сохранения.</p>${btn('Открыть запись','job:'+selected,'soft','book')}</section>`;
+}
+
+const tips=[
+  ['Выбор профессии','Какая работа вам ближе? Выберите направление и сравните названия должностей. Это подсказки для поиска.'],
+  ['Резюме и примеры опыта','Выберите одно требование из объявления. В двух предложениях опишите, что вы сделали и что изменилось. Подойдёт опыт работы, практики или учёбы. Этот текст появится в новых сопроводительных письмах.'],
+  ['Перед откликом','Уточните место работы, обязательный разряд и график. Сравните их со своими возможностями. Назовите в письме один подходящий пример из опыта.'],
+  ['Собеседование','Выберите сложную задачу из опыта. За минуту расскажите, в чём она состояла, что сделали именно вы и чем всё закончилось. Спросите, как проходит первая неделя и когда ждать решения.'],
+  ['Если пришёл отказ','Запишите объяснение работодателя отдельно от собственных предположений. Если причины неизвестны, можно один раз попросить обратную связь. Повторный отклик имеет смысл, когда изменились требования или ваш опыт.'],
+  ['Оценка предложения','Сравните сумму на руки и гарантированную часть дохода. Уточните, входят ли северные надбавки в названную сумму, как устроены смены и дорога, есть ли условия возврата выплат за переезд.'],
+  ['Первая неделя','Узнайте, к кому обращаться с вопросами и что нужно освоить в первые дни. Договоритесь о короткой встрече с руководителем по итогам недели.']
+];
+const directions=[
+ ['Ремонтировать технику',['Слесарь','Электромеханик','Токарь']],
+ ['Работать с документами',['Кадровик','Бухгалтер','Делопроизводитель']],
+ ['Помогать людям',['Администратор','Специалист поддержки','Педагог']],
+ ['Работать руками',['Швея','Повар','Сварщик']],
+ ['Организовывать перевозки',['Водитель','Кладовщик','Диспетчер']],
+ ['Работать за компьютером',['Дизайнер','Разработчик','Аналитик']]
+];
+function guide(){
+  return `<section class="box"><p>Выберите задачу. Заметки к каждому шагу сохраняются на этом устройстве.</p>
+  ${tips.map(([t,d],i)=>`<details class="topic" ${topic===i?'open':''}><summary>${s.done['guide'+i]?icon('check'):''}${t}</summary><p>${d}</p>
+    ${i===0?directions.map(([name,jobs],n)=>`<div class="direction"><strong>${name}</strong><div class="row">${jobs.map((x,m)=>btn(x,'try:'+n+':'+m,'soft')).join('')}</div></div>`).join(''):
+    `<label>${i===1?'Мой пример для резюме и письма':'Моя заметка'}<textarea rows="3" maxlength="2000" data-note="${i}" placeholder="${i===1?'Например, во время практики вёл учёт запчастей и помог сократить время поиска деталей.':'Что хочу запомнить или уточнить'}">${esc(i===1?s.skills20:s['memo'+i])}</textarea></label>`}
+    <div class="actions">${i===1?btn(s.done.resume?'Перейти к вакансиям':'Резюме готово, к вакансиям','resume','primary'):btn(s.done['guide'+i]?'Снять отметку':'Шаг выполнен','done:'+i,'soft')}
+    ${i===4?btn('Открыть архив','go:archive','text'):btn('Вернуться к плану','go:today','text')}</div></details>`).join('')}</section>`;
+}
+function progress(){
+  const vals=stats(s.jobs), [a,b,t]=recommend(s);
+  return `<div class="columns"><section class="box"><h2>Что получилось</h2>
+  ${['Сохранённые вакансии','Отправленные отклики','Приглашения','Собеседования','Предложения','Отказы'].map((n,i)=>`<div class="row spread metric">${n}<strong>${vals[i]}</strong></div><progress aria-label="${n}" max="${vals[0]||1}" value="${vals[i]}"></progress>`).join('')}
+  <p class="hint">Считаем вакансии, включая архив. Каждый отмеченный этап учитывается один раз. В старых записях может не быть полной истории.</p></section>
+  <div class="box advice"><h2>${a}</h2><p>${b}</p>${btn('Перейти к совету','topic:'+t,'soft')}<h3>Разобрать вместе</h3>${btn('Сформулировать вопрос','ask','text','chat')}</div></div>`;
+}
+function staff(){
+  const n=stats(s.jobs);
+  return `<div class="wrap staff"><div class="row spread"><h1>${role==='coach'?'Консультант':'Руководитель'}</h1>${btn('К соискателю','home','soft','back')}</div>
+   <p>Демонстрация на одном устройстве. Здесь видны данные одного профиля. Эти показатели не отражают результаты работы центра занятости.</p>
+   <section class="box"><h2>${esc(s.goal||'Профессия пока не выбрана')}</h2>
+   <p>${!s.ready?'Знакомство не завершено':s.employed?'Выход на работу подтверждён':s.paused?'Поиск приостановлен':'Идёт поиск работы'}</p>
+   <p>Откликов — ${n[1]}. Собеседований — ${n[3]}. Предложений — ${n[4]}. Время консультаций — ${Number(s.minutes)||0} мин.</p>
+   <p>${s.help?'Есть вопрос к консультанту.':'Открытых вопросов нет.'}</p>
+   ${role==='coach'?`<p class="pre">${esc(s.question)}</p><form id="consult">
+    <label>Рекомендация<textarea required id="advice" maxlength="2000">${esc(s.advice)}</textarea></label>
+    <label>Длительность встречи в минутах<input id="minutes" type="number" min="0" max="240" required value="0"></label>
+    ${submit('Сохранить в плане соискателя')}</form>
+    <h3>Последние действия</h3>${s.events.slice(-20).reverse().map(e=>`<p>${esc(e.date)} · ${esc(e.t)}</p>`).join('')}`:''}</section></div>`;
+}
+function download() {
+  const blob=new Blob([broken?localStorage.getItem(KEY):JSON.stringify(s,null,2)],{type:'application/json'});
+  const el=document.createElement('a');
+  el.href=URL.createObjectURL(blob);el.download='career-route-'+today()+'.json';el.click();
+  setTimeout(()=>URL.revokeObjectURL(el.href),5000);
+}
+function restart(next) {
+  s=next;step=selected=letterType=0;edit=broken=false;topic=-1;filter='all';
+  answers=[...s.answers];goal=s.goal;unsure=!goal&&answers[1]===2;
+  resetSearch();save();go('today');
+}
+async function restore(file){
+  if(!file) return;
+  try {
+    if(file.size>4000000) throw Error();
+    const data=migrate(JSON.parse(await file.text()));
+    if(!['goal','city'].every(k=>typeof data[k]==='string')||data.jobs.some(j=>j.history.some(h=>!h||typeof h.status!=='string'))||data.events.some(e=>!e)) throw Error();
+    if(confirm('Заменить текущий план копией? В ней записей — '+data.jobs.length+'.')) restart(data);
+  } catch { if($('fileError')) $('fileError').textContent='Не удалось открыть копию. Выберите файл JSON, сохранённый из профиля.'; }
+}
+document.addEventListener('input',e=>{
+  const el=e.target,id=el.id;
+  if(['query','min','city'].includes(id)||el.name==='term') invalidate(id);
+  if(id==='due') $('dateText').textContent=dateText(el.value);
+  if(id==='letter') {s.jobs[selected].drafts[letterType]=el.value;save();}
+  if(el.dataset.note) {s[el.dataset.note==='1'?'skills20':'memo'+el.dataset.note]=el.value;save();}
+});
+document.addEventListener('change',e=>{
+  const el=e.target;
+  switch(el.id){
+    case 'unsure':$('goal').disabled=el.checked;break;
+    case 'status': {
+      const st=statuses[+el.value];$('follow').innerHTML=follow(st,due(st));break;
+    }
+    case 'letterJob':openLetter(+el.value);break;
+    case 'letterType':letterType=+el.value;render();break;
+    case 'backup':restore(el.files[0]);break;
+  }
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  switch(e.target.id){
+    case 'wizard':return nextStep();
+    case 'searchForm':return runSearch();
+    case 'jobForm':return saveJob();
+    case 'consult':
+      if(!$('advice').value.trim()) return invalid('advice','Напишите рекомендацию.');
+      s.advice=$('advice').value.trim();s.minutes=Number(s.minutes||0)+Number($('minutes').value);
+      s.help=false;save('Получена рекомендация');render();return toast('Рекомендация сохранена в этом браузере');
+    case 'ask':
+      if(!$('question').value.trim()) return invalid('question','Запишите вопрос.');
+      s.question=$('question').value.trim();s.help=true;save('Подготовлен вопрос');go('today');return toast('Вопрос сохранён в плане');
+  }
+});
+document.addEventListener('click',async e=>{
+  const target=e.target.closest('[data-a]');
+  if(!target) return;
+  const [action,value,arg]=target.dataset.a.split(':'),i=Number(value);
+  switch(action) {
+    case 'sections':return modal('Все разделы',`<div class="stack">${nav.map(([key,t,k])=>btn(t,'go:'+key,'soft',k)).join('')}${btn('Вопрос консультанту','ask','','chat')}</div>`);
+    case 'settings':return settings();
+    case 'home':edit=false;return go('today');
+    case 'go':if(value==='journal') filter='all';if(target.closest('.hero')) resetSearch();return go(value);
+    case 'role':role=value;closeModal();return render(true);
+    case 'close':return closeModal();
+    case 'about':return about();
+    case 'ask':return ask();
+    case 'export':return download();
+    case 'import':return $('backup').click();
+    case 'reset':if(confirm('Удалить профиль, письма и журнал из этого браузера? Отменить удаление нельзя.')) {
+      try {localStorage.removeItem(KEY);}catch{}
+      restart(fresh());
+    }break;
+    case 'prev':rememberStep();step--;return render(true);
+    case 'skip':if(edit){edit=false;return go('today');}
+      s.ready=true;save();return go('jobs');
+    case 'profile':answers=[...s.answers];goal=s.goal;unsure=!goal&&answers[1]===2;step=0;edit=true;return go('today');
+    case 'pause':s.paused=!s.paused;save();return go('today');
+    case 'employment':
+      if(confirm(s.employed?'Возобновить план поиска работы?':'Подтвердить выход на работу? Напоминания о поиске будут приостановлены.')){
+        s.employed=!s.employed;s.paused=false;save(s.employed?'Выход на работу подтверждён':'Поиск возобновлён');go('today');
+      }break;
+    case 'all':return runSearch(true);
+    case 'noMin':$('min').value='';return runSearch();
+    case 'more':limit+=10;return showResults();
+    case 'refresh':return loadJobs();
+    case 'focus':return $('query').focus();
+    case 'pick':return pick(i);
+    case 'job':return openJob(i);
+    case 'add':return openJob(-1,value==='stage');
+    case 'date':$('due').value=plus(i);$('dateText').textContent=dateText(plus(i));break;
+    case 'archive':
+      s.jobs[i].archived=true;save('Запись перенесена в архив');go('archive');return toast('Запись перенесена в архив');
+    case 'restore':{
+      const j=s.jobs[i];j.archived=false;
+      change(j,['Отказ','Закрыта'].includes(j.status)?'Найдена':j.status,today());
+      filter='all';save('Запись возвращена в журнал');go('journal');return toast('Запись снова в журнале');
+    }
+    case 'filter':filter=value;return render();
+    case 'write':return openLetter(i);
+    case 'saveWrite':return saveJob(true);
+    case 'rebuild':
+      if(confirm('Заменить этот черновик исходным текстом?')){
+        delete s.jobs[selected].drafts[letterType];save();render();
+      }break;
+    case 'copy':{
+      const el=$('letter'),out=$('copyResult');
+      try{await navigator.clipboard.writeText(el.value);out.textContent='Скопировано. Вставьте письмо в форму отклика.';}
+      catch{el.focus();el.select();out.textContent='Текст выделен. Выберите «Копировать» или нажмите Ctrl+C.';}
+      break;
+    }
+    case 'topic':topic=i;go('guide');document.querySelector('.topic[open]')?.scrollIntoView({block:'nearest'});break;
+    case 'try':s.goal=directions[i][1][+arg];s.salary='';s.terms=[];s.done.guide0=true;resetSearch();save('Выбрано направление');return go('jobs');
+    case 'done':s.done['guide'+i]=!s.done['guide'+i];topic=i;save();return render();
+    case 'resume':s.done.resume=s.done.guide1=true;save('Резюме готово');resetSearch();return go('jobs');
+  }
+});
+let day=today();
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden && day!==today() && !$('dialog').open && s.ready && !edit && role==='person') {
+    day=today();if(page==='today'||page==='journal') render();
+    if(page==='jobs'&&!draft.dirty) loadJobs();
+  }
+});
+render();
+
