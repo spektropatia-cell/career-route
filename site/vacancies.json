@@ -1,12 +1,12 @@
 {
   "schema": 2,
-  "checked_at": "2026-12-31T19:53:49+00:00",
-  "updated_at": "2026-12-31T19:53:49+00:00",
+  "checked_at": "2027-01-01T06:59:23+00:00",
+  "updated_at": "2027-01-01T06:59:23+00:00",
   "sources": {
     "Снабремсервис": {
       "state": "ok",
       "count": 5,
-      "last_ok": "2026-12-31T19:53:49+00:00",
+      "last_ok": "2027-01-01T06:59:23+00:00",
       "period": null,
       "error": "",
       "duplicates": 0
@@ -14,7 +14,7 @@
     "Аэропорт Норильск": {
       "state": "expired",
       "count": 0,
-      "last_ok": "2026-12-31T19:53:49+00:00",
+      "last_ok": "2027-01-01T06:59:23+00:00",
       "period": "2026-11",
       "error": "",
       "duplicates": 0
@@ -38,7 +38,7 @@
       "address": "Норильск",
       "url": "https://iksrs.ru/vacancy#slesar_remont",
       "source": "Снабремсервис",
-      "checked": "2026-12-31T19:53:49+00:00",
+      "checked": "2027-01-01T06:59:23+00:00",
       "cached": false
     },
     {
@@ -48,7 +48,7 @@
       "address": "Норильск",
       "url": "https://iksrs.ru/vacancy#elektrogassvar",
       "source": "Снабремсервис",
-      "checked": "2026-12-31T19:53:49+00:00",
+      "checked": "2027-01-01T06:59:23+00:00",
       "cached": false
     },
     {
@@ -58,7 +58,7 @@
       "address": "Норильск",
       "url": "https://iksrs.ru/vacancy#tokar",
       "source": "Снабремсервис",
-      "checked": "2026-12-31T19:53:49+00:00",
+      "checked": "2027-01-01T06:59:23+00:00",
       "cached": false
     },
     {
@@ -68,7 +68,7 @@
       "address": "Норильск",
       "url": "https://iksrs.ru/vacancy#elektromehanick",
       "source": "Снабремсервис",
-      "checked": "2026-12-31T19:53:49+00:00",
+      "checked": "2027-01-01T06:59:23+00:00",
       "cached": false
     },
     {
@@ -78,7 +78,7 @@
       "address": "Норильск",
       "url": "https://iksrs.ru/vacancy#engeneer_naladka",
       "source": "Снабремсервис",
-      "checked": "2026-12-31T19:53:49+00:00",
+      "checked": "2027-01-01T06:59:23+00:00",
       "cached": false
     }
   ]
