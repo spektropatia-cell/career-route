@@ -105,6 +105,7 @@ function replyMenu(i){
     ${option('Договорились о дате встречи','Встреча назначена')}
     ${option('Пригласили, время пока не выбрали','Приглашение')}
     ${option('Предложили работу','Предложение')}
+    ${contact?option('Резюме отправлено по просьбе работодателя','Отклик отправлен'):''}
     ${btn('Попросили подождать','later:'+i)}
     ${option('Получен отказ','Отказ')}
     ${!early?btn('Ответа пока нет','silent:'+i,'soft'):''}
@@ -119,15 +120,17 @@ function noAnswer(i){
 function outcome(i,st,later=false){
   const j=s.jobs[i],check=later;
   const brief=st==='Найдена'&&!check,closing=st==='Закрыта';
-  const name=check?'Когда вернуться к разговору?':brief?'Что удалось выяснить?':closing?'Завершить без ответа?':labelFor(st);
-  const dueDate=check?plus(3,j.date>today()?j.date:today()):due(st);
+  const name=st==='Принято'?(check?'Когда вы приступите к работе?':'Когда вы договорились выйти?'):st==='На работе'?'Подтвердить выход на работу?':check?'Когда вернуться к разговору?':brief?'Что удалось выяснить?':closing?'Завершить без ответа?':labelFor(st);
+  const dueDate=st==='Принято'?'':check?plus(3,j.date>today()?j.date:today()):due(st);
   modal(name,`<form id="outcomeForm" data-job="${i}" data-status="${statuses.indexOf(st)}" data-kind="${check?'later':brief?'clarified':'change'}">
     <p>${esc(jobLine(j))}</p>
+    ${st==='На работе'?'<p>Напоминания о поиске приостановятся. Все записи сохранятся. В плане появится подготовка к первой неделе.</p>':''}
+    ${st==='Принято'?'<p>Пока вы не подтвердите фактический выход, в плане останется дата начала работы.</p>':''}
     ${closing?'<p>Запись останется в архиве. В статистике отказов она не появится.</p>':''}
     ${brief&&conditionOf(s)?`<label>${esc(conditionOf(s))}<select id="answerFit">${options(['Ещё неясно','Подходит','Не подходит'],decision(s,j))}</select></label>`:''}
     ${plans[st][1]!==null?`<label>${brief?'Когда решить, стоит ли откликаться':dateLabels[st]}<input id="newDate" type="date" required value="${dueDate}"></label>`:''}
     <label>${st==='Отказ'?'Причина, если её назвали':brief?'Ответ работодателя':'Заметка, если нужна'}<textarea rows="2" id="comment" maxlength="600" placeholder="${st==='Встреча назначена'?'Время и место встречи':'Можно пропустить'}"></textarea></label>
-    <div class="actions">${submit(closing?'Убрать в архив':'Сохранить в плане')}</div></form>`);
+    <div class="actions">${submit(st==='На работе'?'Да, работа началась':closing?'Убрать в архив':'Сохранить в плане')}</div></form>`);
 }
 function recordOutcome(){
   const {job,status,kind}=$('outcomeForm').dataset,j=s.jobs[+job],st=statuses[+status],detail=$('comment').value.trim();
@@ -143,8 +146,10 @@ function recordOutcome(){
   }
   if(detail&&!$('answerFit'))j.note=[j.note,fmt(today())+' · '+detail].filter(Boolean).join('\n');
   if(st==='Закрыта')j.noReply=true;
+  if(st==='На работе'){s.employed=true;s.paused=false;s.done.guide6=false;}
+  if(kind!=='later')j.direct=false;
   change(j,st,date);save(kind==='later'?'Перенесена дата':kind==='clarified'?'Уточнены условия':labelFor(st));
-  go('today');toast(j.archived?'Запись сохранена в архиве':'Записано. Следующая дата — '+fmt(date)+'.');
+  go('today');toast(st==='На работе'?'Выход на работу подтверждён':j.archived?'Запись сохранена в архиве':'Записано. Следующая дата — '+fmt(date)+'.');
 }
 function beginJob(i){
   const j=s.jobs[i];if(!j||!isSaved(j))return;
@@ -167,7 +172,7 @@ function startEnquiry(i){
 
 function diagnose(s,day=today()){
   const byGoal=s.jobs.filter(j=>belongs(s,j)),records=byGoal.filter(j=>j.applied||j.responded||j.interviewed||j.offered||j.refused||j.noReply||j.contacted);
-  const closed=records.filter(j=>j.noReply||j.refused);
+  const closed=records.filter(j=>!active(j)&&(j.noReply||j.refused));
   const invitations=records.filter(j=>j.responded||j.interviewed||j.offered).length;
   const waiting=records.filter(j=>isWaiting(j)&&j.date>day).length;
   const overdue=records.filter(j=>isWaiting(j)&&j.date<=day).length;
@@ -257,6 +262,7 @@ function report(){
 }
 function decideNext(j,i){
   if(!active(j))return '';
+  if(j.status==='Принято'&&j.date<=today())return btn('Подтвердить выход','result:'+i+':8','soft');
   if(isWaiting(j))return btn('Отметить ответ','reply:'+i,'soft');
   if(isSaved(j))return btn('Взять в работу','begin:'+i,'soft');
   if(j.status==='Найдена')return btn('Отложить без срока','defer:'+i,'text');

@@ -112,7 +112,13 @@ with sync_playwright() as pw:
     fill('city','Удалённо');submit('searchForm')
     assert not pg.locator('.result').count() and 'REMOTE' in el('a[href*="hh.ru"]').get_attribute('href')
     click('all');el('.result').wait_for()
-    click('more')
+    count=pg.evaluate('results.length')
+    assert pg.locator('.result').count()==min(8,count)
+    if count>8:
+        click('more')
+        assert pg.locator('.result').count()==min(18,count)
+    else:
+        assert not pg.locator('[data-a="more"]').count()
     for w in [320,390,768,1024,1440]:
         pg.set_viewport_size(dict(width=w,height=800))
         check_width()
@@ -200,6 +206,17 @@ with sync_playwright() as pw:
     pg.reload();assert 'подождать' in el('.hero').inner_text()
     click('reply:0');click('result:0:6');submit('outcomeForm')
     assert read()['jobs'][0]['status']=='Предложение'
+    click('result:0:7')
+    fill('newDate',pg.evaluate('today()'));submit('outcomeForm')
+    assert not read()['employed'] and read()['jobs'][0]['status']=='Принято'
+    click('later:0');fill('newDate',pg.evaluate('plus(1)'));submit('outcomeForm')
+    assert not pg.locator('[data-a="result:0:8"]').count() and not read()['employed']
+    click('job:0');click('date:0');submit('jobForm')
+    click('result:0:8');submit('outcomeForm');pg.reload()
+    assert read()['employed'] and read()['jobs'][0]['started']
+    click('topic:6');click('done:6');pg.reload()
+    assert 'завершили маршрут' in el('.hero').inner_text()
+    print('OK · agreement, rescheduled date, confirmed first day, completed first week',flush=True)
     print('OK · short entry, appointment, interview wait, employer decision and escaping',flush=True)
     for w in [320,390,1440]:
         pg.set_viewport_size(dict(width=w,height=850))
@@ -257,5 +274,11 @@ with sync_playwright() as pw:
         click('refresh')
         assert 'Не удалось' in el('#results').inner_text() and not pg.locator('.result').count()
     print('OK · migration, request isolation and network error',flush=True)
+    fresh()
+    el('input[name=stage][value="5"]').check();submit('wizard')
+    fill('roleName','Слесарь');submit('fastStart');click('reply:0')
+    click('result:0:1');submit('outcomeForm')
+    assert read()['jobs'][0]['applied'] and not read()['jobs'][0]['direct']
+    print('OK · direct enquiry advanced to a confirmed application',flush=True)
     assert not errors, errors
     browser.close()

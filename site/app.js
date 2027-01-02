@@ -105,7 +105,7 @@ function render(move=false) {
     <div class="row spread title"><h1>${nav.find(x=>x[0]===page)[1]}</h1>
      ${page==='today'?`<span class="day">${esc(date)}</span>`:page==='journal'?btn('Добавить запись','conversation','primary','plus'):''}</div>
     ${{today:home,jobs:searchPanel,journal,archive:archivePanel,letters,guide,stats:progress}[page]()}</div></div>`;
-  $('footer').innerHTML=`<div class="wrap foot"><span>${icon('lock')}<span id="storage">${storageText()}</span></span><span>Пилотная версия 2.3 · Независимый проект</span>${btn('О сервисе и данных','about','text')}</div>`;
+  $('footer').innerHTML=`<div class="wrap foot"><span>${icon('lock')}<span id="storage">${storageText()}</span></span><span>Пилотная версия 2.3.1 · Независимый проект</span>${btn('О сервисе и данных','about','text')}</div>`;
   document.title=(onboard?'Знакомство':person?nav.find(x=>x[0]===page)[1]:'Демонстрация')+' — Карьерный маршрут';
   if(move) {
     $('main').focus({preventScroll:true});
@@ -471,9 +471,9 @@ function pick(i) {
     <div class="actions">${btn('Взять в работу','begin:'+idx,'primary')+btn('Оставить на потом','close')+btn('Открыть запись','job:'+idx,'text')}</div>`);
 }
 const letterNames=['Сопроводительное письмо','Напомнить об отклике','После собеседования','Уточнить причину отказа','Согласовать встречу','Уточнить условия','Первый разговор'];
-function typeFor(st){return [0,1,1,4,4,2,5,5,5,3,3][statuses.indexOf(st)]??0;}
+function typeFor(st){return [0,1,1,4,4,2,5,5,5,3,3,6][statuses.indexOf(st)]??0;}
 function openLetter(i,type){
-  selected=i;letterType=type??(s.jobs[i].direct?6:typeFor(s.jobs[i].status));go('letters');
+  selected=i;letterType=type??(s.jobs[i].status==='Найдена'&&s.jobs[i].direct&&!s.jobs[i].drafts?.[0]?.trim()?6:typeFor(s.jobs[i].status));go('letters');
 }
 function template(j,type){
   const name='«'+j.name+'»';
@@ -684,7 +684,12 @@ document.addEventListener('click',async e=>{
     case 'resumeReview':return reviewResume();
     case 'useQuery':return useQuery();
     case 'home':edit=false;if(!s.ready)step=0;return go('today');
-    case 'go':if(value==='journal') filter='all';if(target.closest('.hero')) resetSearch();return go(value);
+    case 'go':if(value==='letters'&&s.jobs.length){
+      const due=queue(s).find(({j})=>belongs(s,j))||queue(s)[0];
+      const activeIndex=s.jobs.findIndex(j=>active(j)&&belongs(s,j));
+      return openLetter(due?.i??(activeIndex>=0?activeIndex:Math.max(0,s.jobs.findIndex(active))));
+    }
+    if(value==='journal') filter='all';if(target.closest('.hero')) resetSearch();return go(value);
     case 'role':role=value;closeModal();return render(true);
     case 'close':return closeModal();
     case 'about':return about();

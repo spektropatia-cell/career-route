@@ -64,7 +64,7 @@ function planFor(person,day=today()){
   const appointment=rows.find(({j})=>special.includes(j.status)&&j.date<=plus(1,day));
   const contact=rows.find(({j})=>j.status!=='Найдена'&&j.date<=day);
   const personal=[person.nextStep,person.queuedStep].filter(x=>x&&(!x.goal||!goal||norm(x.goal)===norm(goal))).sort((a,b)=>a.date.localeCompare(b.date))[0];
-  const openStep=personal===person.queuedStep?'myStep:second':'myStep';
+  const openStep=personal&&personal===person.queuedStep?'myStep:second':'myStep';
   if(personal && !appointment && !contact && personal.date<=day)
     return card('Ваш шаг на сегодня',personal.text,'Отметить результат',openStep,personal.date<day?'Вы намечали это на '+fmt(personal.date)+'. Можно перенести.':'Вы выбрали этот шаг сами.');
   const work=rows.find(({j})=>j.status==='Найдена'&&j.date<=day&&belongs(person,j));
@@ -75,7 +75,7 @@ function planFor(person,day=today()){
     if(j.status==='Приглашение')return card('Согласуйте время встречи',line+'. Уточните удобное время, адрес или ссылку. Когда определитесь, внесите дату в план.','Записать дату встречи','result:'+i+':4',why);
     if(isWaiting(j))return card(j.status==='Собеседование'?'Что решили после встречи?':j.status==='Уточнение'?'Удалось уточнить условия?':'Есть ли ответ работодателя?',line+'. Проверьте переписку и звонки. Если ответа пока нет, можно перенести срок.','Отметить результат','reply:'+i,why);
     if(j.status==='Найдена'){
-      if(j.direct)return card('Свяжитесь с работодателем',line+'. Уточните, есть ли подходящая работа и как договориться о встрече.','Открыть текст для разговора','enquire:'+i,why);
+      if(j.direct&&!j.drafts?.[0]?.trim())return card('Свяжитесь с работодателем',line+'. Уточните, есть ли подходящая работа и как договориться о встрече.','Открыть текст для разговора','enquire:'+i,why);
       if(priority&&decision(person,j)===2) return card('Стоит ли продолжать этот отклик?',line+'. Вы отметили, что условие «'+priority+'» не выполняется. Можно оставить запись для переговоров или убрать в архив.','Решить по вакансии','job:'+i,why);
       if(priority&&decision(person,j)===0) return card('Сначала уточните важное условие',line+'. Вам важно «'+priority+'». Уточните это у работодателя до отправки резюме.','Подготовить вопрос','enquire:'+i,why);
       if(j.drafts?.[0]?.trim())return card('Продолжите письмо',line+'. Ваш черновик сохранён. Проверьте его и отметьте отправку, когда действительно отправите письмо.','Открыть черновик','write:'+i,why);
@@ -84,6 +84,8 @@ function planFor(person,day=today()){
       if(!j.example && !personalExample(person,j)) return card('Подберите один пример для отклика',line+'. '+promptFor(j.name)[0],'Записать пример','proof:'+i,why);
       return card('Проверьте письмо перед отправкой',line+'. Пример опыта уже готов. Сверьте его с требованиями и отправьте письмо работодателю, если условия подходят.','Открыть письмо','write:'+i,why);
     }
+    if(j.status==='Принято'&&j.date<=day)
+      return card('Удалось выйти на работу?',line+'. Если вы уже приступили к работе, подтвердите выход. Если дата изменилась, укажите новый день.','Подтвердить выход','result:'+i+':8',why);
     if(j.status==='Встреча назначена' && j.date<day)
       return card('Как прошла встреча?',line+'. Если вы уже поговорили, запишите, когда ждать решения. Если встречу перенесли, измените дату в журнале.','Собеседование прошло','result:'+i+':5',why);
     if(j.status==='Встреча назначена' || j.status==='Предложение'){
@@ -142,7 +144,11 @@ function home(){
   const pending=rows.find(({j})=>isWaiting(j)&&j.date>today()&&belongs(s,j));
   const appointment=step.action.match(/^job:(\d+)$/);
   const isMeeting=appointment&&s.jobs[+appointment[1]]?.status==='Встреча назначена';
-  const extra=isMeeting?btn('Встреча прошла','result:'+appointment[1]+':5','text'):
+  const offer=appointment&&s.jobs[+appointment[1]]?.status==='Предложение';
+  const starting=step.action.match(/^result:(\d+):8$/);
+  const extra=offer?btn('Предложение принято','result:'+appointment[1]+':7','text'):
+    starting?btn('Дата изменилась','later:'+starting[1],'text'):
+    isMeeting?btn('Встреча прошла','result:'+appointment[1]+':5','text'):
     step.action==='contact'&&pending?btn('Уже есть ответ','reply:'+pending.i,'text'):
     step.action==='condition'?btn('Сразу к обращению','contact','text'):
     step.action.startsWith('enquire:')&&condition?btn('Я знаю условия','fit:'+step.action.split(':')[1],'text'):'';
